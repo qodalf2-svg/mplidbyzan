@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Big Shoulders Display', Impact, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --surface-canvas: #0b0b0d;
+    --surface-panel: #121216;
+    --surface-elevated: #1a1a20;
+    --hairline: #26262f;
+    --accent-crimson: #e11d48;
+    --accent-gold: #e5b94c;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: #f4f4f6;
+    overflow-x: hidden;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid #e5b94c;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Solid editorial studio surface: no generic grid or glow blobs */
+.mpl-studio-canvas {
+  background-color: #0b0b0d;
+}
+
+@keyframes crispReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-roll-reveal {
+  animation: crispReveal 0.18s ease-out forwards;
+}
+
+.animate-match-pop {
+  animation: crispReveal 0.14s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-roll-reveal,
+  .animate-match-pop {
+    animation: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0d;
+}
+::-webkit-scrollbar-thumb {
+  background: #2c2c36;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #424252;
+}
