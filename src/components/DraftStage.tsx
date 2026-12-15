@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   Dices,
   HelpCircle,
@@ -9,8 +10,10 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  UserCheck,
   X,
 } from 'lucide-react';
+import { COACH_ROSTER, evaluateCoachImpact } from '../data/coachData';
 import { ALL_PLAYERS, getSeasonMeta, ORGS } from '../data/mplData';
 import {
   calculatePlayerSalary,
@@ -19,6 +22,7 @@ import {
   DIFFICULTY_CONFIGS,
   evaluateTeam,
   formatBudget,
+  generateCoachRolls,
   generateDraftRolls,
   generateFanMandates,
   getCurrentMplTeams,
@@ -27,6 +31,7 @@ import {
   rollRandomCurrentOrg,
 } from '../engine/gameEngine';
 import type {
+  CoachCard,
   DifficultyId,
   DraftedSlot,
   EraId,
@@ -63,6 +68,7 @@ interface DraftStageProps {
     budgetSpent?: number;
     replacedOrgId: OrgId;
     userOrgId?: OrgId;
+    coach?: CoachCard;
   }) => void;
 }
 
@@ -137,7 +143,18 @@ export function DraftStage({
     [era, seed, effectiveDiff],
   );
 
+  const coachRolls = useMemo(
+    () => generateCoachRolls(era, seed),
+    [era, seed],
+  );
+
   const [lineup, setLineup] = useState<Partial<Record<Role, DraftedSlot>>>({});
+  const [selectedCoach, setSelectedCoach] = useState<CoachCard | null>(null);
+  const [coachRollIndex, setCoachRollIndex] = useState(0);
+  const [hasSpunCoach, setHasSpunCoach] = useState(false);
+  const [isSpinningCoach, setIsSpinningCoach] = useState(false);
+  const [coachPreviewIdx, setCoachPreviewIdx] = useState(0);
+  const [sandboxCoachPickerOpen, setSandboxCoachPickerOpen] = useState(false);
   const [roundIndex, setRoundIndex] = useState(0);
   const [rerollsLeft, setRerollsLeft] = useState(
     mode === 'solo' ? diffCfg.rerolls : 0,
@@ -179,6 +196,11 @@ export function DraftStage({
   useEffect(() => {
     clearSpinTimer();
     setLineup({});
+    setSelectedCoach(null);
+    setCoachRollIndex(0);
+    setHasSpunCoach(false);
+    setIsSpinningCoach(false);
+    setSandboxCoachPickerOpen(false);
     setRoundIndex(0);
     setRerollsLeft(mode === 'solo' ? DIFFICULTY_CONFIGS[effectiveDiff].rerolls : 0);
     setPaidRerollsUsed(0);
@@ -210,7 +232,23 @@ export function DraftStage({
   };
 
   const pickedCount = Object.keys(lineup).length;
-  const isDraftComplete = pickedCount === 5;
+  const isRosterFull = pickedCount === 5;
+  const isDraftComplete = isRosterFull && selectedCoach !== null;
+  const currentCoachCandidate =
+    coachRolls[coachRollIndex % coachRolls.length];
+  const spinPreviewCoach = coachRolls[coachPreviewIdx % coachRolls.length];
+  const currentCoachImpact = useMemo(
+    () =>
+      currentCoachCandidate
+        ? evaluateCoachImpact(currentCoachCandidate, lineup)
+        : null,
+    [currentCoachCandidate, lineup],
+  );
+  const selectedCoachImpact = useMemo(
+    () =>
+      selectedCoach ? evaluateCoachImpact(selectedCoach, lineup) : null,
+    [selectedCoach, lineup],
+  );
   const currentRoster: TeamSeasonRoster | undefined =
     rolls[(roundIndex + rerollOffset) % rolls.length];
   const currentSeasonMeta = currentRoster
@@ -284,7 +322,7 @@ export function DraftStage({
   };
 
   const handleSpinWheel = () => {
-    if (isSpinning || isDraftComplete) return;
+    if (isSpinning || isRosterFull) return;
     setSelectedPlayer(null);
     triggerSpinAnimation(() => {
       setHasSpun(true);
@@ -292,7 +330,7 @@ export function DraftStage({
   };
 
   const assignPlayerToSlot = (player: PlayerCard, slotRole: Role) => {
-    if (lineup[slotRole] || isDraftComplete) return;
+    if (lineup[slotRole] || isRosterFull) return;
     if (draftedIgns.has(player.ign.toLowerCase())) return;
 
     if (budgetLimit !== null) {
@@ -329,7 +367,7 @@ export function DraftStage({
     const salary = calculatePlayerSalary(player);
     const overBudget =
       budgetLimit !== null && salary > maxAffordableForNextPick;
-    if (isDuplicate || overBudget || isDraftComplete) return;
+    if (isDuplicate || overBudget || isRosterFull) return;
 
     // 1. Primary role open -> instant 1-click pick!
     if (!lineup[player.role]) {
@@ -408,6 +446,11 @@ export function DraftStage({
     }
     clearSpinTimer();
     setLineup({});
+    setSelectedCoach(null);
+    setCoachRollIndex(0);
+    setHasSpunCoach(false);
+    setIsSpinningCoach(false);
+    setSandboxCoachPickerOpen(false);
     setRoundIndex(0);
     setRerollsLeft(mode === 'solo' ? diffCfg.rerolls : 0);
     setPaidRerollsUsed(0);
@@ -417,8 +460,55 @@ export function DraftStage({
     setSelectedPlayer(null);
   };
 
+  const handleSpinCoachWheel = () => {
+    if (isSpinningCoach || !isRosterFull || selectedCoach) return;
+    clearSpinTimer();
+    setIsSpinningCoach(true);
+    let tick = 0;
+    spinTimerRef.current = window.setInterval(() => {
+      tick += 1;
+      setCoachPreviewIdx((prev) => (prev + 1) % coachRolls.length);
+      if (tick >= 6) {
+        clearSpinTimer();
+        setIsSpinningCoach(false);
+        setHasSpunCoach(true);
+      }
+    }, 55);
+  };
+
+  const canRerollCoach =
+    !isSpinningCoach &&
+    (effectiveDiff === 'sandbox' || rerollsLeft > 0);
+
+  const handleRerollCoach = () => {
+    if (!canRerollCoach) return;
+    clearSpinTimer();
+    setIsSpinningCoach(true);
+    let tick = 0;
+    spinTimerRef.current = window.setInterval(() => {
+      tick += 1;
+      setCoachPreviewIdx((prev) => (prev + 1) % coachRolls.length);
+      if (tick >= 4) {
+        clearSpinTimer();
+        setIsSpinningCoach(false);
+        if (effectiveDiff !== 'sandbox' && rerollsLeft > 0) {
+          setRerollsLeft((r) => r - 1);
+        }
+        setCoachRollIndex((idx) => idx + 1);
+        setHasSpunCoach(true);
+      }
+    }, 55);
+  };
+
+  const displayFinalRating = Number(
+    Math.min(
+      105,
+      evaluation.finalRating + (selectedCoachImpact?.totalBonus ?? 0),
+    ).toFixed(1),
+  );
+
   const handleLaunchSim = () => {
-    if (!isDraftComplete) return;
+    if (!isDraftComplete || !selectedCoach) return;
     onCompleteDraft({
       lineup: lineup as Record<Role, DraftedSlot>,
       teamName: resolvedTeamName,
@@ -426,6 +516,7 @@ export function DraftStage({
       budgetSpent: budgetLimit !== null ? totalBudgetSpent : 0,
       replacedOrgId: activeClub.orgId,
       userOrgId: identityMode === 'club' ? activeClub.orgId : undefined,
+      coach: selectedCoach,
     });
   };
 
@@ -433,12 +524,12 @@ export function DraftStage({
     () =>
       isDraftComplete
         ? predictLeagueRank(
-            evaluation.finalRating,
+            displayFinalRating,
             activeClub.orgId,
             effectiveDiff,
           )
         : null,
-    [isDraftComplete, evaluation.finalRating, activeClub.orgId, effectiveDiff],
+    [isDraftComplete, displayFinalRating, activeClub.orgId, effectiveDiff],
   );
 
   const champLegendCount = Object.values(lineup).filter(
@@ -475,8 +566,8 @@ export function DraftStage({
                   OVR
                 </span>
                 <span className="font-display text-2xl font-black text-[#F5B731] leading-none tabular-nums">
-                  {evaluation.finalRating > 0
-                    ? evaluation.finalRating.toFixed(0)
+                  {displayFinalRating > 0
+                    ? displayFinalRating.toFixed(1)
                     : '-'}
                 </span>
               </div>
@@ -498,10 +589,17 @@ export function DraftStage({
                   />
                 ))}
               </div>
-              <span className="font-display text-2xl font-black text-white leading-none tabular-nums">
-                {pickedCount}
-                <span className="text-slate-500 text-lg">/5</span>
-              </span>
+              {isRosterFull ? (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-300">
+                  <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  {selectedCoach ? selectedCoach.name : 'Coach'}
+                </span>
+              ) : (
+                <span className="font-display text-2xl font-black text-white leading-none tabular-nums">
+                  {pickedCount}
+                  <span className="text-slate-500 text-lg">/5</span>
+                </span>
+              )}
             </div>
           </div>
 
@@ -877,7 +975,7 @@ export function DraftStage({
                 )}
 
                 {/* Sandbox Free Pick Toggle */}
-                {diffCfg.allowFreePick && !isDraftComplete && (
+                {diffCfg.allowFreePick && !isRosterFull && (
                   <button
                     type="button"
                     onClick={() => setSandboxPickerOpen((v) => !v)}
@@ -1040,13 +1138,13 @@ export function DraftStage({
           </section>
         )}
 
-        {/* STAGE STATE 1: DRAFT COMPLETE (5/5) */}
-        {isDraftComplete ? (
+        {/* STAGE STATE 1: DRAFT COMPLETE (5/5 + COACH PICKED) */}
+        {isDraftComplete && selectedCoach ? (
           <section className="bg-[#0E1523] border border-white/10 rounded-2xl p-5 space-y-5 animate-roll-reveal">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="font-mono-code text-[11px] font-bold uppercase text-emerald-400">
-                  5/5 Skuad Lengkap · Liga MPL ID S{CURRENT_MPL_SEASON} · {diffCfg.label}
+                  5/5 Skuad + Coach · Liga MPL ID S{CURRENT_MPL_SEASON} · {diffCfg.label}
                 </div>
                 <h2 className="font-display text-4xl font-black text-white uppercase leading-none mt-1">
                   Siap Kejar Rekor 16-0
@@ -1069,7 +1167,7 @@ export function DraftStage({
                     Rating Akhir
                   </div>
                   <div className="font-display text-5xl font-black text-[#F5B731] leading-none tabular-nums">
-                    {evaluation.finalRating.toFixed(1)}
+                    {displayFinalRating.toFixed(1)}
                   </div>
                 </div>
               </div>
@@ -1091,6 +1189,43 @@ export function DraftStage({
                   />
                 );
               })}
+            </div>
+
+            {/* Selected Coach Summary Bar */}
+            <div className="rounded-xl bg-[#080D16] border border-sky-400/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <TeamBadge orgId={selectedCoach.orgId} size="sm" />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-xl font-black text-white uppercase leading-none">
+                      Coach {selectedCoach.name}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 font-mono-code text-[10px] font-bold text-sky-300">
+                      {selectedCoach.traitTitle}
+                    </span>
+                    {selectedCoachImpact && (
+                      <span className="font-mono-code text-[11px] font-bold text-emerald-400">
+                        +{selectedCoachImpact.totalBonus.toFixed(1)} Rating
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                    {selectedCoach.teamName} S{selectedCoach.season} ·{' '}
+                    <span className="text-slate-200">
+                      {selectedCoachImpact?.reuniText}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {effectiveDiff === 'sandbox' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCoach(null)}
+                  className="px-3 py-1.5 rounded-lg border border-white/12 text-xs font-bold text-slate-300 hover:text-white"
+                >
+                  Ganti Coach
+                </button>
+              )}
             </div>
 
             {/* Team Identity Box: Roll Acak 9 Tim MPL ID or Buat Tim Sendiri */}
@@ -1255,6 +1390,213 @@ export function DraftStage({
               Mainkan Musim MPL ID S{CURRENT_MPL_SEASON} (16 Match)
             </button>
           </section>
+        ) : isRosterFull && !selectedCoach ? (
+          /* STAGE STATE 1B: EVOS-STYLE COACH WHEEL (PUTAR RODA COACH!) */
+          <div className="space-y-4 animate-roll-reveal">
+            {diffCfg.allowFreePick && sandboxCoachPickerOpen ? (
+              <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+                  <span className="font-display text-2xl font-black text-white uppercase">
+                    Pilih Coach Bebas (Sandbox)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSandboxCoachPickerOpen(false)}
+                    className="px-3 py-1 rounded-lg border border-white/12 text-xs font-bold text-slate-300 hover:text-white"
+                  >
+                    Kembali ke Roda
+                  </button>
+                </div>
+                <div className="max-h-[420px] overflow-y-auto divide-y divide-white/[0.06] px-2">
+                  {COACH_ROSTER.map((c) => {
+                    const imp = evaluateCoachImpact(c, lineup);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedCoach(c)}
+                        className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left rounded-xl hover:bg-white/[0.05] transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <TeamBadge orgId={c.orgId} size="sm" />
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-white truncate">
+                              Coach {c.name}{' '}
+                              <span className="font-mono-code text-[11px] font-normal text-slate-400">
+                                {c.teamName} S{c.season}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-400 truncate">
+                              {c.traitTitle} · {imp.reuniText}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="font-mono-code text-xs font-bold text-emerald-400 shrink-0">
+                          +{imp.totalBonus.toFixed(1)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : !hasSpunCoach ? (
+              <div className="flex flex-col justify-between min-h-[340px] sm:min-h-[400px]">
+                <section className="bg-[#0E1523] border border-white/10 rounded-2xl px-6 py-7 min-h-[124px] flex items-center justify-between gap-4">
+                  {isSpinningCoach && spinPreviewCoach ? (
+                    <>
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <TeamBadge orgId={spinPreviewCoach.orgId} size="lg" />
+                        <div className="min-w-0">
+                          <div className="font-display text-3xl sm:text-4xl font-black text-white uppercase leading-none truncate">
+                            {spinPreviewCoach.name}
+                          </div>
+                          <div className="text-xs text-slate-400 mt-1">
+                            Coach {spinPreviewCoach.teamName}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-[10px] text-slate-400">Season</div>
+                        <div className="font-display text-5xl font-black text-[#F5B731] leading-none tabular-nums">
+                          {spinPreviewCoach.season}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-4">
+                        <span className="font-display text-6xl font-black text-sky-400/70 leading-none select-none">
+                          ?
+                        </span>
+                        <div>
+                          <div className="text-sm font-bold text-white">
+                            Langkah Terakhir · Pilih Coach
+                          </div>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Putar roda coach MPL ID untuk dapat bonus Reuni &amp; skill khusus timmu!
+                          </p>
+                        </div>
+                      </div>
+                      {diffCfg.allowFreePick && (
+                        <button
+                          type="button"
+                          onClick={() => setSandboxCoachPickerOpen(true)}
+                          className="px-3 py-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 text-emerald-300 text-xs font-bold shrink-0"
+                        >
+                          Pilih Bebas
+                        </button>
+                      )}
+                    </>
+                  )}
+                </section>
+
+                <div className="pt-8">
+                  <button
+                    type="button"
+                    disabled={isSpinningCoach}
+                    onClick={handleSpinCoachWheel}
+                    className="w-full py-4 rounded-xl bg-[#E11D48] hover:bg-[#F43F5E] disabled:opacity-70 text-white font-bold text-base inline-flex items-center justify-center gap-2.5 transition-colors shadow-lg shadow-rose-950/35"
+                  >
+                    <Dices className="w-5 h-5" aria-hidden="true" />
+                    {isSpinningCoach
+                      ? 'Memutar roda coach...'
+                      : 'Putar Roda Coach'}
+                  </button>
+                </div>
+              </div>
+            ) : currentCoachCandidate && currentCoachImpact ? (
+              <div className="flex flex-col justify-between min-h-[340px] sm:min-h-[400px] space-y-5">
+                {/* EVOS-Style Coach Reveal Card */}
+                <section className="bg-[#0E1523] border border-white/12 rounded-2xl p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <TeamBadge orgId={currentCoachCandidate.orgId} size="lg" />
+                      <div className="min-w-0">
+                        <h2 className="font-display text-4xl sm:text-5xl font-black text-white uppercase leading-none truncate">
+                          {currentCoachCandidate.name}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                          Coach {currentCoachCandidate.teamName}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="text-[11px] text-slate-400 leading-none">
+                        Season
+                      </div>
+                      <div className="font-display text-5xl font-black text-sky-400 leading-none tabular-nums mt-0.5">
+                        {currentCoachCandidate.season}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Reuni Box (EVOS Style) */}
+                  <div className="rounded-xl bg-[#080D16] border border-white/10 px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-display text-xl font-black text-sky-400 uppercase shrink-0">
+                        Reuni
+                      </span>
+                      <span className="text-xs sm:text-sm text-slate-200 truncate">
+                        {currentCoachImpact.reuniText}
+                      </span>
+                    </div>
+                    <span className="font-mono-code text-xs font-bold text-emerald-400 shrink-0">
+                      +{currentCoachImpact.reuniBonus.toFixed(1)}
+                    </span>
+                  </div>
+
+                  {/* Coach Trait Box (EVOS Style) */}
+                  <div className="rounded-xl bg-[#080D16] border border-white/10 px-4 py-3 flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="font-display text-xl font-black text-[#F5B731] uppercase shrink-0 leading-tight max-w-[140px]">
+                        {currentCoachCandidate.traitTitle}
+                      </span>
+                      <span className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {currentCoachCandidate.traitDesc}
+                      </span>
+                    </div>
+                    <span className="font-mono-code text-xs font-bold text-[#F5B731] shrink-0">
+                      +{currentCoachCandidate.ratingBonus.toFixed(1)}
+                    </span>
+                  </div>
+                </section>
+
+                {/* Bottom 2-Button Bar: Reroll | Ambil <Coach> (EVOS Style!) */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  {mode === 'solo' && (
+                    <button
+                      type="button"
+                      disabled={!canRerollCoach}
+                      onClick={handleRerollCoach}
+                      className={`sm:col-span-5 py-3.5 rounded-xl border text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors ${
+                        canRerollCoach
+                          ? 'border-white/15 bg-[#0E1523] hover:bg-[#141E30] text-white'
+                          : 'border-white/8 bg-[#0A101C] text-slate-600'
+                      }`}
+                    >
+                      <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                      {effectiveDiff === 'sandbox'
+                        ? 'Reroll Bebas'
+                        : rerollsLeft > 0
+                          ? `Reroll (${rerollsLeft})`
+                          : 'Reroll Habis'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCoach(currentCoachCandidate)}
+                    className={`${
+                      mode === 'solo' ? 'sm:col-span-7' : 'sm:col-span-12'
+                    } py-3.5 rounded-xl bg-[#E11D48] hover:bg-[#F43F5E] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-lg shadow-rose-950/35`}
+                  >
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                    Ambil {currentCoachCandidate.name}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
         ) : diffCfg.allowFreePick && sandboxPickerOpen ? (
           /* STAGE STATE 2: SANDBOX FREE PLAYER PICKER */
           <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden animate-roll-reveal">

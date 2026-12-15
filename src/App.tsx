@@ -13,6 +13,7 @@ import {
 import { ALL_PLAYERS, SEASONS, TEAM_ROSTERS } from './data/mplData';
 import { getTodayDateKey, simulateRegularSeason } from './engine/gameEngine';
 import type {
+  CoachCard,
   DifficultyId,
   DraftedSlot,
   EraId,
@@ -89,6 +90,7 @@ export default function App() {
       budgetSpent?: number;
       replacedOrgId: OrgId;
       userOrgId?: OrgId;
+      coach?: CoachCard;
     },
   ) => {
     const era: EraId = mode === 'daily' ? 'all' : soloEra;
@@ -105,6 +107,7 @@ export default function App() {
       {
         replacedOrgId: payload.replacedOrgId,
         userOrgId: payload.userOrgId,
+        coach: payload.coach,
       },
     );
     setActiveSim({
@@ -498,7 +501,7 @@ export default function App() {
                 <strong className="text-white">Main satu musim (16 laga).</strong> 6 besar lolos ke MPL ID Playoffs (Bo5/Bo7), lalu Top 2 lolos ke 5 turnamen internasional (MPLI, ESL SPS, MSC, GoTF, M-Series).
               </li>
               <li>
-                <strong className="text-white">Simulasi Live ala EVOS 16-0.</strong> Pantau Duel 5v5, timeline play-by-play per game (First Blood, Turtle, Teamfight, Lord), statistik K/D/A timmu, Hasil Lain Week, dan Klasemen MPL ID S18 secara real-time!
+                <strong className="text-white">Putar roda coach &amp; Simulasi 2D ala EVOS 16-0.</strong> Setelah 5 pemain lengkap, putar roda coach untuk bonus Reuni &amp; skill khusus, lalu saksikan Peta 2D taktis (zoom otomatis di teamfight/Lord), timeline play-by-play, statistik K/D/A, dan klasemen MPL ID S18 live!
               </li>
             </ol>
             <div className="px-5 py-3.5 border-t border-white/10 bg-[#080D16] text-right">

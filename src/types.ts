@@ -280,12 +280,42 @@ export interface StandingsRow {
   rating: number;
 }
 
+export type CoachTraitId =
+  | 'EARLY'
+  | 'OBJECTIVE'
+  | 'LATE'
+  | 'BO5'
+  | 'CLUTCH'
+  | 'DISCIPLINE';
+
+export interface CoachCard {
+  id: string;
+  name: string;
+  orgId: OrgId;
+  teamName: string;
+  season: number;
+  era: Exclude<EraId, 'all'>;
+  ratingBonus: number;
+  traitId: CoachTraitId;
+  traitTitle: string;
+  traitDesc: string;
+}
+
+export interface CoachImpact {
+  reuniPlayers: string[];
+  reuniBonus: number;
+  totalBonus: number;
+  reuniText: string;
+}
+
 export interface SeasonSimResult {
   difficulty: DifficultyId;
   leagueSeason: number;
   replacedOrgId: OrgId;
   replacedTeamName: string;
   userOrgId?: OrgId;
+  coach?: CoachCard;
+  coachImpact?: CoachImpact;
   matches: MatchSimulation[];
   otherMatchesByWeek: Record<number, AiWeekMatch[]>;
   wins: number;

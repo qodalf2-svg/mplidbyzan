@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Copy,
   FastForward,
+  Map as MapIcon,
   Pause,
   Play,
   RotateCcw,
@@ -41,6 +42,7 @@ import type {
 } from '../types';
 import { ROLES } from '../types';
 import { PlayoffInternationalView } from './PlayoffInternationalView';
+import { TacticalMinimap } from './TacticalMinimap';
 import { BroadcastPortraitCard, PlayerAvatar, TeamBadge } from './TeamBadge';
 
 interface SeasonSimulatorProps {
@@ -125,6 +127,7 @@ export function SeasonSimulator({
   const [paused, setPaused] = useState(false);
   const [leftTab, setLeftTab] = useState<'duel' | 'stats'>('duel');
   const [detailOpen, setDetailOpen] = useState(true);
+  const [showMap2d, setShowMap2d] = useState(true);
   const [inspectMatchIdx, setInspectMatchIdx] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [playerName, setPlayerName] = useState('');
@@ -141,6 +144,12 @@ export function SeasonSimulator({
   >({});
 
   const evaluation = useMemo(() => evaluateTeam(lineup), [lineup]);
+  const effectiveTeamRating = Number(
+    Math.min(
+      105,
+      evaluation.finalRating + (result.coachImpact?.totalBonus ?? 0),
+    ).toFixed(1),
+  );
   const totalMatches = result.matches.length;
   const isFinished = cursor.matchIdx >= totalMatches;
   const completedCount = Math.min(totalMatches, cursor.matchIdx);
@@ -1119,7 +1128,7 @@ export function SeasonSimulator({
                         </span>
                       </div>
                       <div className="font-display text-4xl font-black text-white leading-none tabular-nums mt-1">
-                        {evaluation.finalRating.toFixed(1)}
+                        {effectiveTeamRating.toFixed(1)}
                       </div>
                     </div>
 
@@ -1317,19 +1326,33 @@ export function SeasonSimulator({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setDetailOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
-                >
-                  Detail pertandingan
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform ${
-                      detailOpen ? 'rotate-180' : ''
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowMap2d((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                      showMap2d
+                        ? 'border-sky-400/45 bg-sky-500/12 text-sky-300'
+                        : 'border-white/10 bg-[#080D16] text-slate-400 hover:text-white'
                     }`}
-                    aria-hidden="true"
-                  />
-                </button>
+                  >
+                    <MapIcon className="w-3 h-3" aria-hidden="true" />
+                    Peta 2D
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
+                  >
+                    Detail pertandingan
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        detailOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
               </div>
 
               {/* Big Centered Bo3 Scoreboard */}
@@ -1372,6 +1395,34 @@ export function SeasonSimulator({
                   </span>
                 </div>
               </div>
+
+              {/* EVOS-STYLE 2D SCHEMATIC VECTOR TACTICAL MINIMAP (SYNCED 1:1 WITH LIVE MATCH EVENTS!) */}
+              {showMap2d && (
+                <TacticalMinimap
+                  teamName={teamName}
+                  teamShort={teamTag}
+                  opponentName={activeMatch.opponent.teamName}
+                  opponentShort={activeMatch.opponent.short}
+                  lineup={lineup}
+                  opponentRoster={activeMatch.opponent.roster}
+                  game={
+                    visibleTimelineGames[visibleTimelineGames.length - 1]?.game
+                  }
+                  activeEvent={activeEvent}
+                  eventIndex={
+                    isViewingLiveMatch
+                      ? cursor.eventIdx
+                      : Math.max(
+                          0,
+                          (visibleTimelineGames[visibleTimelineGames.length - 1]
+                            ?.events.length ?? 1) - 1,
+                        )
+                  }
+                  isLive={isViewingLiveMatch}
+                  paused={paused}
+                  speedMode={speedMode}
+                />
+              )}
 
               {/* Crisp Active Event Highlight Banner (EVOS style, always 100% legible!) */}
               {activeEvent && (
@@ -1420,7 +1471,29 @@ export function SeasonSimulator({
 
               {/* EVOS-STYLE LIVE CHRONOLOGICAL DETAIL PERTANDINGAN TIMELINE */}
               {detailOpen && visibleTimelineGames.length > 0 && (
-                <div className="space-y-3 pt-2 border-t border-white/10 max-h-[290px] overflow-y-auto pr-1">
+                <div className="space-y-3 pt-2 border-t border-white/10 max-h-[260px] overflow-y-auto pr-1">
+                  {result.coach && (
+                    <div className="flex flex-wrap items-center gap-2.5 pl-2.5 py-1.5 border-l-2 border-sky-400 bg-sky-500/[0.05] text-xs">
+                      <span className="font-mono-code text-[10px] font-bold uppercase text-slate-400">
+                        Coach
+                      </span>
+                      <span className="font-bold text-sky-300">
+                        {result.coach.name}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 font-mono-code text-[10px] font-bold">
+                        {result.coachImpact &&
+                        result.coachImpact.reuniPlayers.length > 0
+                          ? 'Reuni'
+                          : result.coach.traitTitle}
+                      </span>
+                      <span className="text-slate-300 text-[11px]">
+                        {result.coachImpact &&
+                        result.coachImpact.reuniPlayers.length > 0
+                          ? `${result.coachImpact.reuniText} · ${result.coach.traitTitle}`
+                          : result.coach.traitDesc}
+                      </span>
+                    </div>
+                  )}
                   {visibleTimelineGames.map(({ game, events, done }) => (
                     <div key={game.gameNumber} className="space-y-1">
                       <div className="flex items-center justify-between gap-2 pb-1">

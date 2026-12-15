@@ -1,6 +1,8 @@
+import { evaluateCoachImpact, getCoachesByEra } from '../data/coachData';
 import { getRostersByEra, ORGS, SEASONS, TEAM_ROSTERS } from '../data/mplData';
 import type {
   AiWeekMatch,
+  CoachCard,
   DifficultyConfig,
   DifficultyId,
   DraftedSlot,
@@ -834,6 +836,16 @@ const HARDCORE_WEEK_EVENTS = [
   },
 ];
 
+export function generateCoachRolls(era: EraId, seedStr: string): CoachCard[] {
+  const pool = [...getCoachesByEra(era)];
+  const rng = createRng(`${seedStr}-coach-wheel`);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool;
+}
+
 export function simulateRegularSeason(
   lineup: Record<Role, DraftedSlot>,
   teamName: string,
@@ -842,10 +854,13 @@ export function simulateRegularSeason(
   seedStr: string,
   difficulty: DifficultyId = 'normal',
   budgetSpent = 0,
-  options?: { replacedOrgId?: OrgId; userOrgId?: OrgId },
+  options?: { replacedOrgId?: OrgId; userOrgId?: OrgId; coach?: CoachCard },
 ): SeasonSimResult {
   const cfg = DIFFICULTY_CONFIGS[difficulty];
   const evaluation = evaluateTeam(lineup);
+  const coach = options?.coach;
+  const coachImpact = coach ? evaluateCoachImpact(coach, lineup) : undefined;
+  const coachBonus = coachImpact ? coachImpact.totalBonus : 0;
   const resolvedReplacedOrg: OrgId =
     options?.replacedOrgId && CURRENT_MPL_ORGS.includes(options.replacedOrgId)
       ? options.replacedOrgId
@@ -860,7 +875,9 @@ export function simulateRegularSeason(
     seedStr,
     difficulty,
   );
-  const rng = createRng(`${seedStr}-sim-${difficulty}-${evaluation.finalRating}`);
+  const rng = createRng(
+    `${seedStr}-sim-${difficulty}-${evaluation.finalRating}-${coach?.id ?? 'nocoach'}`,
+  );
 
   // Build double round robin schedule (16 matches across 8 weeks, 2 matches/week)
   const leg1 = [...opponents];
@@ -978,7 +995,7 @@ export function simulateRegularSeason(
       }
     }
 
-    const effectiveTeamRating = evaluation.finalRating + dynamicMod;
+    const effectiveTeamRating = evaluation.finalRating + coachBonus + dynamicMod;
     const diff = effectiveTeamRating - opp.rating;
     const gameWinProb = 1 / (1 + Math.exp(-diff * 0.25));
     const seriesWinProb = gameWinProb * gameWinProb * (3 - 2 * gameWinProb);
@@ -1297,6 +1314,8 @@ export function simulateRegularSeason(
     replacedOrgId: resolvedReplacedOrg,
     replacedTeamName: replacedClub.teamName,
     userOrgId,
+    coach,
+    coachImpact,
     matches,
     otherMatchesByWeek,
     wins: userWins,
