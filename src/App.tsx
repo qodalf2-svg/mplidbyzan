@@ -16,6 +16,7 @@ import type {
   DifficultyId,
   DraftedSlot,
   EraId,
+  OrgId,
   Role,
   SeasonSimResult,
 } from './types';
@@ -86,6 +87,8 @@ export default function App() {
       teamName: string;
       teamTag: string;
       budgetSpent?: number;
+      replacedOrgId: OrgId;
+      userOrgId?: OrgId;
     },
   ) => {
     const era: EraId = mode === 'daily' ? 'all' : soloEra;
@@ -99,6 +102,10 @@ export default function App() {
       seed,
       difficulty,
       payload.budgetSpent ?? 0,
+      {
+        replacedOrgId: payload.replacedOrgId,
+        userOrgId: payload.userOrgId,
+      },
     );
     setActiveSim({
       mode,

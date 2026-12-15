@@ -8,7 +8,7 @@ import {
   submitRoomResult,
 } from '../engine/api';
 import { evaluateTeam, simulateRegularSeason } from '../engine/gameEngine';
-import type { DraftedSlot, EraId, Role, RoomState, SeasonSimResult } from '../types';
+import type { DraftedSlot, EraId, OrgId, Role, RoomState, SeasonSimResult } from '../types';
 import { ROLES } from '../types';
 import { DraftStage } from './DraftStage';
 import { SeasonSimulator } from './SeasonSimulator';
@@ -115,6 +115,8 @@ export function RoomMabarView() {
     lineup: Record<Role, DraftedSlot>;
     teamName: string;
     teamTag: string;
+    replacedOrgId: OrgId;
+    userOrgId?: OrgId;
   }) => {
     if (!room || !playerId) return;
     const evaluation = evaluateTeam(payload.lineup);
@@ -124,6 +126,12 @@ export function RoomMabarView() {
       payload.teamTag,
       room.era,
       room.seed,
+      'normal',
+      0,
+      {
+        replacedOrgId: payload.replacedOrgId,
+        userOrgId: payload.userOrgId,
+      },
     );
     setMySim({
       lineup: payload.lineup,

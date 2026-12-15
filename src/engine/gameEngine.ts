@@ -1,14 +1,19 @@
 import { getRostersByEra, ORGS, SEASONS, TEAM_ROSTERS } from '../data/mplData';
 import type {
+  AiWeekMatch,
   DifficultyConfig,
   DifficultyId,
   DraftedSlot,
   EraId,
   FanMandate,
   HardcoreSimReport,
+  MatchGameSummary,
+  MatchPlayByPlayEvent,
   MatchSimulation,
+  OpponentRosterPlayer,
   OrgId,
   PlayerCard,
+  PlayerForm,
   Role,
   SeasonSimResult,
   StandingsRow,
@@ -17,6 +22,91 @@ import type {
   TeamSeasonRoster,
 } from '../types';
 import { ROLES } from '../types';
+
+export const CURRENT_MPL_SEASON = 18;
+
+export const CURRENT_MPL_ORGS: OrgId[] = [
+  'BTR',
+  'ONIC',
+  'NAVI',
+  'TLID',
+  'AE',
+  'EVOS',
+  'DEWA',
+  'RRQ',
+  'GEEK',
+];
+
+export interface CurrentMplClubInfo {
+  orgId: OrgId;
+  teamName: string;
+  short: string;
+  season: number;
+  baseRating: number;
+  starPlayer: string;
+  roster: OpponentRosterPlayer[];
+}
+
+export function getCurrentMplTeams(): CurrentMplClubInfo[] {
+  return CURRENT_MPL_ORGS.map((orgId) => {
+    const s18 =
+      TEAM_ROSTERS.find(
+        (r) => r.season === CURRENT_MPL_SEASON && r.orgId === orgId,
+      ) ??
+      [...TEAM_ROSTERS]
+        .filter((r) => r.orgId === orgId)
+        .sort((a, b) => b.season - a.season)[0];
+    const avgOvr =
+      s18.players.reduce((s, p) => s + p.ovr, 0) / s18.players.length;
+    const star = [...s18.players].sort((a, b) => b.ovr - a.ovr)[0];
+    const roster: OpponentRosterPlayer[] = ROLES.map((role) => {
+      const found = s18.players.find((p) => p.role === role) ?? s18.players[0];
+      return {
+        role,
+        ign: found.ign,
+        ovr: found.ovr,
+        signatureHero: found.signatureHero,
+      };
+    });
+    return {
+      orgId,
+      teamName: s18.teamName,
+      short: ORGS[orgId].short,
+      season: s18.season,
+      baseRating: Number(avgOvr.toFixed(1)),
+      starPlayer: star.ign,
+      roster,
+    };
+  });
+}
+
+export function rollRandomCurrentOrg(seedStr?: string, excludeOrg?: OrgId): OrgId {
+  const pool = excludeOrg
+    ? CURRENT_MPL_ORGS.filter((o) => o !== excludeOrg)
+    : CURRENT_MPL_ORGS;
+  if (seedStr) {
+    const rng = createRng(`${seedStr}-club-roll`);
+    return pool[Math.floor(rng() * pool.length)];
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export function predictLeagueRank(
+  userRating: number,
+  replacedOrgId: OrgId,
+  difficulty: DifficultyId = 'normal',
+): number {
+  const cfg = DIFFICULTY_CONFIGS[difficulty];
+  const teams = getCurrentMplTeams().filter((t) => t.orgId !== replacedOrgId);
+  const strongerCount = teams.filter((t) => {
+    const calibrated = Math.max(
+      82.5,
+      Math.min(97.5, t.baseRating - 1.2 + cfg.opponentOffset),
+    );
+    return calibrated > userRating;
+  }).length;
+  return Math.min(9, strongerCount + 1);
+}
 
 export const MIN_SLOT_RESERVE = 60; // Rp 6,0M minimal cadangan per slot kosong di mode Sulit
 
@@ -426,54 +516,167 @@ interface OpponentTeam {
   season: number;
   rating: number;
   starPlayer: string;
+  roster: OpponentRosterPlayer[];
 }
 
 function buildRegularSeasonOpponents(
-  era: EraId,
+  replacedOrgId: OrgId,
   seedStr: string,
   difficulty: DifficultyId = 'normal',
 ): OpponentTeam[] {
   const cfg = DIFFICULTY_CONFIGS[difficulty];
-  const rng = createRng(`${seedStr}-opponents`);
-  const candidateOrgs: OrgId[] =
-    era === 'classic'
-      ? ['ONIC', 'RRQ', 'EVOS', 'BTR', 'AE', 'NXL', 'LOUVRE', 'AERO']
-      : era === 'golden'
-        ? ['ONIC', 'RRQ', 'EVOS', 'BTR', 'AE', 'TLID', 'GEEK', 'RBL']
-        : ['ONIC', 'BTR', 'RRQ', 'EVOS', 'TLID', 'AE', 'GEEK', 'NAVI'];
+  const rng = createRng(`${seedStr}-opponents-s${CURRENT_MPL_SEASON}`);
+  const currentTeams = getCurrentMplTeams().filter(
+    (t) => t.orgId !== replacedOrgId,
+  );
 
-  const pool = getRostersByEra(era);
+  // Shuffle schedule order deterministically
+  const shuffled = [...currentTeams];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
 
-  const opponents: OpponentTeam[] = [];
-  for (const orgId of candidateOrgs) {
-    const orgRosters = pool.filter((r) => r.orgId === orgId);
-    const fallback = TEAM_ROSTERS.filter((r) => r.orgId === orgId);
-    const list = orgRosters.length > 0 ? orgRosters : fallback;
-    const chosen = list[Math.floor(rng() * list.length)];
-    const avgOvr =
-      chosen.players.reduce((s, p) => s + p.ovr, 0) / chosen.players.length;
-    const star = [...chosen.players].sort((a, b) => b.ovr - a.ovr)[0];
-
-    // Calibrate opponent league rating according to difficulty
+  return shuffled.map((club) => {
     const calibratedRating = Number(
       Math.max(
         82.5,
-        Math.min(97.5, avgOvr - 1.2 + cfg.opponentOffset + (rng() - 0.5) * 1.4),
+        Math.min(
+          97.5,
+          club.baseRating - 1.2 + cfg.opponentOffset + (rng() - 0.5) * 1.4,
+        ),
       ).toFixed(1),
     );
-
-    opponents.push({
-      id: `${chosen.id}-opp`,
-      orgId: chosen.orgId,
-      teamName: chosen.teamName,
-      short: ORGS[chosen.orgId].short,
-      season: chosen.season,
+    return {
+      id: `s${CURRENT_MPL_SEASON}-${club.orgId.toLowerCase()}-opp`,
+      orgId: club.orgId,
+      teamName: club.teamName,
+      short: club.short,
+      season: club.season,
       rating: calibratedRating,
-      starPlayer: star.ign,
-    });
-  }
+      starPlayer: club.starPlayer,
+      roster: club.roster,
+    };
+  });
+}
 
-  return opponents;
+function rollRoleForms(rng: () => number): Record<Role, PlayerForm> {
+  const forms = {} as Record<Role, PlayerForm>;
+  for (const role of ROLES) {
+    const r = rng();
+    forms[role] = r > 0.68 ? 'UP' : r < 0.24 ? 'DOWN' : 'STEADY';
+  }
+  return forms;
+}
+
+function buildGameSummary(params: {
+  gameNumber: number;
+  won: boolean;
+  userTeamName: string;
+  opp: OpponentTeam;
+  slots: DraftedSlot[];
+  rng: () => number;
+}): MatchGameSummary {
+  const { gameNumber, won, userTeamName, opp, slots, rng } = params;
+  const pickUser = (role?: Role) =>
+    (role ? slots.find((s) => s.slotRole === role) : undefined) ??
+    slots[Math.floor(rng() * slots.length)];
+  const pickOpp = (role?: Role) =>
+    (role ? opp.roster.find((p) => p.role === role) : undefined) ??
+    opp.roster[Math.floor(rng() * opp.roster.length)];
+
+  const uJgl = pickUser('JGL');
+  const uMid = pickUser('MID');
+  const uGold = pickUser('GOLD');
+  const uRoam = pickUser('ROAM');
+  const oJgl = pickOpp('JGL');
+  const oMid = pickOpp('MID');
+  const oGold = pickOpp('GOLD');
+
+  const durationMin = 12 + Math.floor(rng() * 10);
+  const durationSec = String(Math.floor(rng() * 60)).padStart(2, '0');
+  const duration = `${durationMin}:${durationSec}`;
+
+  const winKills = 12 + Math.floor(rng() * 11);
+  const loseKills = 4 + Math.floor(rng() * 9);
+  const userKills = won ? winKills : loseKills;
+  const oppKills = won ? loseKills : winKills;
+  const userLords = won ? 1 + (durationMin >= 17 ? 1 : 0) : rng() < 0.3 ? 1 : 0;
+  const oppLords = won ? (rng() < 0.3 ? 1 : 0) : 1 + (durationMin >= 17 ? 1 : 0);
+
+  const mvpCandidates = won ? [uJgl, uMid, uGold, pickUser('EXP')] : [];
+  const mvpIgn = won
+    ? mvpCandidates[Math.floor(rng() * mvpCandidates.length)].player.ign
+    : opp.starPlayer;
+
+  const fbUser = rng() < (won ? 0.65 : 0.38);
+  const turtleUser = rng() < (won ? 0.68 : 0.35);
+  const tfUser = rng() < (won ? 0.72 : 0.32);
+
+  const events: MatchPlayByPlayEvent[] = [
+    {
+      gameNumber,
+      minute: `02:${String(10 + Math.floor(rng() * 40)).padStart(2, '0')}`,
+      tag: 'FIRST BLOOD',
+      side: fbUser ? 'USER' : 'OPP',
+      actorTeam: fbUser ? userTeamName : opp.teamName,
+      text: fbUser
+        ? `${uJgl.player.ign} & ${uRoam.player.ign} rotasi cepat ke Mid, First Blood atas ${oMid.ign}!`
+        : `${oJgl.ign} gank cepat di lane, ${opp.teamName} buka First Blood.`,
+    },
+    {
+      gameNumber,
+      minute: `05:${String(12 + Math.floor(rng() * 44)).padStart(2, '0')}`,
+      tag: 'TURTLE',
+      side: turtleUser ? 'USER' : 'OPP',
+      actorTeam: turtleUser ? userTeamName : opp.teamName,
+      text: turtleUser
+        ? `Retribution presisi dari ${uJgl.player.ign}! Turtle diamankan ${userTeamName}.`
+        : `${oJgl.ign} kunci Turtle pertama untuk keunggulan gold ${opp.teamName}.`,
+    },
+    {
+      gameNumber,
+      minute: `09:${String(15 + Math.floor(rng() * 40)).padStart(2, '0')}`,
+      tag: 'TEAMFIGHT',
+      side: tfUser ? 'USER' : 'OPP',
+      actorTeam: tfUser ? userTeamName : opp.teamName,
+      text: tfUser
+        ? `Teamfight sungai dimenangkan ${userTeamName}! ${uMid.player.ign} & ${uGold.player.ign} sapu 3 pemain lawan.`
+        : `Inisiasi rapi ${opp.teamName}, ${oGold.ign} mencetak Double Kill di turret tengah.`,
+    },
+    {
+      gameNumber,
+      minute: `${Math.max(11, durationMin - 2)}:${String(10 + Math.floor(rng() * 45)).padStart(2, '0')}`,
+      tag: 'LORD',
+      side: won ? 'USER' : 'OPP',
+      actorTeam: won ? userTeamName : opp.teamName,
+      text: won
+        ? `${uJgl.player.ign} amankan Lord krusial! ${userTeamName} dorong wave ke inhibitor.`
+        : `${opp.starPlayer} kunci Lord penentu, ${opp.teamName} paksa siege ke base.`,
+    },
+    {
+      gameNumber,
+      minute: duration,
+      tag: 'VICTORY',
+      side: won ? 'USER' : 'OPP',
+      actorTeam: won ? userTeamName : opp.teamName,
+      text: won
+        ? `Wipeout di depan base! ${userTeamName} menangkan Game ${gameNumber} (${userKills}-${oppKills}, MVP ${mvpIgn}).`
+        : `Base jebol menit ${duration}! ${opp.teamName} amankan Game ${gameNumber} (${oppKills}-${userKills}).`,
+    },
+  ];
+
+  return {
+    gameNumber,
+    won,
+    duration,
+    userKills,
+    oppKills,
+    userLords,
+    oppLords,
+    mvpIgn,
+    events,
+  };
 }
 
 const WIN_MOMENTS = [
@@ -564,17 +767,31 @@ export function simulateRegularSeason(
   lineup: Record<Role, DraftedSlot>,
   teamName: string,
   teamTag: string,
-  era: EraId,
+  _era: EraId,
   seedStr: string,
   difficulty: DifficultyId = 'normal',
   budgetSpent = 0,
+  options?: { replacedOrgId?: OrgId; userOrgId?: OrgId },
 ): SeasonSimResult {
   const cfg = DIFFICULTY_CONFIGS[difficulty];
   const evaluation = evaluateTeam(lineup);
-  const opponents = buildRegularSeasonOpponents(era, seedStr, difficulty);
+  const resolvedReplacedOrg: OrgId =
+    options?.replacedOrgId && CURRENT_MPL_ORGS.includes(options.replacedOrgId)
+      ? options.replacedOrgId
+      : rollRandomCurrentOrg(seedStr);
+  const replacedClub =
+    getCurrentMplTeams().find((t) => t.orgId === resolvedReplacedOrg) ??
+    getCurrentMplTeams()[0];
+  const userOrgId = options?.userOrgId;
+
+  const opponents = buildRegularSeasonOpponents(
+    resolvedReplacedOrg,
+    seedStr,
+    difficulty,
+  );
   const rng = createRng(`${seedStr}-sim-${difficulty}-${evaluation.finalRating}`);
 
-  // Build double round robin schedule (16 matches across 8 weeks)
+  // Build double round robin schedule (16 matches across 8 weeks, 2 matches/week)
   const leg1 = [...opponents];
   const leg2 = [...opponents].reverse();
   const schedule = [...leg1, ...leg2];
@@ -621,12 +838,16 @@ export function simulateRegularSeason(
   let winStreak = 0;
   let lossStreak = 0;
 
-  // Standings tracker
+  const displayTeamName = teamName || replacedClub.teamName;
+  const displayTeamTag = (teamTag || replacedClub.short).toUpperCase().slice(0, 4);
+
+  // Standings tracker (current MPL ID S18 league — 9 teams)
   const tableMap = new Map<string, StandingsRow>();
   tableMap.set('USER', {
     id: 'USER',
-    name: teamName || 'MY MPL SQUAD',
-    short: (teamTag || 'YOU').toUpperCase().slice(0, 4),
+    name: displayTeamName,
+    short: displayTeamTag,
+    orgId: userOrgId,
     isUser: true,
     wins: 0,
     losses: 0,
@@ -639,7 +860,7 @@ export function simulateRegularSeason(
   for (const opp of opponents) {
     tableMap.set(opp.id, {
       id: opp.id,
-      name: `${opp.teamName} S${opp.season}`,
+      name: opp.teamName,
       short: opp.short,
       orgId: opp.orgId,
       isUser: false,
@@ -656,6 +877,7 @@ export function simulateRegularSeason(
   schedule.forEach((opp, idx) => {
     const matchNumber = idx + 1;
     const week = Math.floor(idx / 2) + 1;
+    const matchInWeek = (idx % 2) + 1;
 
     let dynamicMod = bootcampBonus;
     let weekEventText: string | undefined;
@@ -663,17 +885,14 @@ export function simulateRegularSeason(
     if (difficulty === 'normal') {
       if (winStreak >= 3) dynamicMod += 0.8;
       if (lossStreak >= 2) dynamicMod -= 1.0;
-      // Late-season undefeated pressure in Normal (agak susah)
       if (matchNumber >= 14 && userLosses === 0) {
         dynamicMod -= 1.1;
       }
     } else if (difficulty === 'hardcore') {
-      // Fan Hype Buff / #CoachOut Debuff
       if (fanHype >= 80) dynamicMod += 1.2;
       else if (fanHype <= 35) dynamicMod -= 1.8;
       else if (fanHype <= 48) dynamicMod -= 0.7;
 
-      // Streak & anti-sweep pressure
       if (lossStreak >= 2) dynamicMod -= 1.1;
       if (matchNumber >= 12 && userLosses === 0) {
         dynamicMod -= 1.6;
@@ -690,18 +909,31 @@ export function simulateRegularSeason(
 
     const effectiveTeamRating = evaluation.finalRating + dynamicMod;
     const diff = effectiveTeamRating - opp.rating;
-    // Per-game win probability (Bo3 amplifies stronger teams naturally)
     const gameWinProb = 1 / (1 + Math.exp(-diff * 0.25));
     const seriesWinProb = gameWinProb * gameWinProb * (3 - 2 * gameWinProb);
 
     let uGames = 0;
     let oGames = 0;
+    const games: MatchGameSummary[] = [];
+    let gIdx = 1;
     while (uGames < 2 && oGames < 2) {
-      if (rng() < gameWinProb) {
+      const gameWon = rng() < gameWinProb;
+      if (gameWon) {
         uGames += 1;
       } else {
         oGames += 1;
       }
+      games.push(
+        buildGameSummary({
+          gameNumber: gIdx,
+          won: gameWon,
+          userTeamName: displayTeamName,
+          opp,
+          slots,
+          rng,
+        }),
+      );
+      gIdx += 1;
     }
 
     const won = uGames > oGames;
@@ -770,23 +1002,26 @@ export function simulateRegularSeason(
     const moment = won
       ? WIN_MOMENTS[Math.floor(rng() * WIN_MOMENTS.length)](
           mvpSlot,
-          `${opp.teamName} S${opp.season}`,
+          opp.teamName,
         )
       : LOSS_MOMENTS[Math.floor(rng() * LOSS_MOMENTS.length)](
           opp.starPlayer,
-          `${opp.teamName} S${opp.season}`,
+          opp.teamName,
         );
 
     matches.push({
       matchNumber,
       week,
+      matchInWeek,
       opponent: {
         id: opp.id,
         orgId: opp.orgId,
         teamName: opp.teamName,
+        short: opp.short,
         season: opp.season,
         rating: opp.rating,
         starPlayer: opp.starPlayer,
+        roster: opp.roster,
       },
       userGames: uGames,
       oppGames: oGames,
@@ -795,42 +1030,87 @@ export function simulateRegularSeason(
       mvpRole: mvpSlot.slotRole,
       keyMoment: moment,
       winProb: Math.round(seriesWinProb * 100),
+      games,
+      userForm: rollRoleForms(rng),
+      oppForm: rollRoleForms(rng),
       fanHypeAfter,
       fanHypeDelta,
       weekEvent: weekEventText,
     });
   });
 
-  // Simulate AI vs AI double round robin (each pair plays twice)
-  for (let i = 0; i < opponents.length; i++) {
-    for (let j = i + 1; j < opponents.length; j++) {
-      const a = opponents[i];
-      const b = opponents[j];
-      for (let leg = 0; leg < 2; leg++) {
-        const diff = a.rating - b.rating;
-        const pA = 1 / (1 + Math.exp(-diff * 0.25));
-        let aG = 0;
-        let bG = 0;
-        while (aG < 2 && bG < 2) {
-          if (rng() < pA) aG += 1;
-          else bG += 1;
-        }
-        const rowA = tableMap.get(a.id)!;
-        const rowB = tableMap.get(b.id)!;
-        rowA.wins += aG > bG ? 1 : 0;
-        rowA.losses += aG > bG ? 0 : 1;
-        rowA.gameWins += aG;
-        rowA.gameLosses += bG;
-        rowA.netGameWin = rowA.gameWins - rowA.gameLosses;
+  // Simulate AI vs AI double round robin using balanced circle-method rounds
+  // (8 teams -> 7 balanced rounds of 4 matches per leg -> evenly spread across 4 weeks per leg)
+  const otherMatchesByWeek: Record<number, AiWeekMatch[]> = {
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+    5: [],
+    6: [],
+    7: [],
+    8: [],
+  };
 
-        rowB.wins += bG > aG ? 1 : 0;
-        rowB.losses += bG > aG ? 0 : 1;
-        rowB.gameWins += bG;
-        rowB.gameLosses += aG;
-        rowB.netGameWin = rowB.gameWins - rowB.gameLosses;
-      }
+  const simAiPair = (a: OpponentTeam, b: OpponentTeam, leg: number, week: number): AiWeekMatch => {
+    const diff = a.rating - b.rating;
+    const pA = 1 / (1 + Math.exp(-diff * 0.25));
+    let aG = 0;
+    let bG = 0;
+    while (aG < 2 && bG < 2) {
+      if (rng() < pA) aG += 1;
+      else bG += 1;
     }
+    const rowA = tableMap.get(a.id)!;
+    const rowB = tableMap.get(b.id)!;
+    rowA.wins += aG > bG ? 1 : 0;
+    rowA.losses += aG > bG ? 0 : 1;
+    rowA.gameWins += aG;
+    rowA.gameLosses += bG;
+    rowA.netGameWin = rowA.gameWins - rowA.gameLosses;
+
+    rowB.wins += bG > aG ? 1 : 0;
+    rowB.losses += bG > aG ? 0 : 1;
+    rowB.gameWins += bG;
+    rowB.gameLosses += aG;
+    rowB.netGameWin = rowB.gameWins - rowB.gameLosses;
+
+    return {
+      id: `ai-${leg}-${a.orgId}-${b.orgId}`,
+      week,
+      homeId: a.id,
+      homeName: a.teamName,
+      homeShort: a.short,
+      homeOrgId: a.orgId,
+      awayId: b.id,
+      awayName: b.teamName,
+      awayShort: b.short,
+      awayOrgId: b.orgId,
+      homeGames: aG,
+      awayGames: bG,
+    };
+  };
+
+  // Circle method: 7 rounds x 4 disjoint matches = 28 matches per leg
+  const fixed = opponents[0];
+  const rotating = opponents.slice(1);
+  const leg1Ordered: [OpponentTeam, OpponentTeam][] = [];
+  for (let r = 0; r < rotating.length; r++) {
+    const circle = [fixed, ...rotating];
+    for (let k = 0; k < circle.length / 2; k++) {
+      leg1Ordered.push([circle[k], circle[circle.length - 1 - k]]);
+    }
+    rotating.unshift(rotating.pop()!);
   }
+
+  leg1Ordered.forEach(([a, b], idx) => {
+    const wk = Math.min(4, Math.floor(idx / 7) + 1);
+    otherMatchesByWeek[wk].push(simAiPair(a, b, 1, wk));
+  });
+  [...leg1Ordered].reverse().forEach(([a, b], idx) => {
+    const wk = Math.min(8, Math.floor(idx / 7) + 5);
+    otherMatchesByWeek[wk].push(simAiPair(b, a, 2, wk));
+  });
 
   const standings = Array.from(tableMap.values()).sort((a, b) => {
     if (b.wins !== a.wins) return b.wins - a.wins;
@@ -942,7 +1222,12 @@ export function simulateRegularSeason(
 
   return {
     difficulty,
+    leagueSeason: CURRENT_MPL_SEASON,
+    replacedOrgId: resolvedReplacedOrg,
+    replacedTeamName: replacedClub.teamName,
+    userOrgId,
     matches,
+    otherMatchesByWeek,
     wins: userWins,
     losses: userLosses,
     gameWins: userGameWins,

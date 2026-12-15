@@ -303,6 +303,10 @@ export function CareerManagerView() {
       seed,
       'hardcore',
       420,
+      {
+        replacedOrgId: career.clubOrgId,
+        userOrgId: career.clubOrgId,
+      },
     );
 
     setRegResult(sim);

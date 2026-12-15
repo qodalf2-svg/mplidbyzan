@@ -184,16 +184,64 @@ export interface TeamEvaluation {
   };
 }
 
+export type PlayerForm = 'UP' | 'STEADY' | 'DOWN';
+
+export interface OpponentRosterPlayer {
+  role: Role;
+  ign: string;
+  ovr: number;
+  signatureHero: string;
+}
+
+export interface MatchPlayByPlayEvent {
+  gameNumber: number;
+  minute: string;
+  tag: 'FIRST BLOOD' | 'TURTLE' | 'TEAMFIGHT' | 'LORD' | 'TURRET' | 'VICTORY';
+  side: 'USER' | 'OPP';
+  actorTeam: string;
+  text: string;
+}
+
+export interface MatchGameSummary {
+  gameNumber: number;
+  won: boolean;
+  duration: string;
+  userKills: number;
+  oppKills: number;
+  userLords: number;
+  oppLords: number;
+  mvpIgn: string;
+  events: MatchPlayByPlayEvent[];
+}
+
+export interface AiWeekMatch {
+  id: string;
+  week: number;
+  homeId: string;
+  homeName: string;
+  homeShort: string;
+  homeOrgId: OrgId;
+  awayId: string;
+  awayName: string;
+  awayShort: string;
+  awayOrgId: OrgId;
+  homeGames: number;
+  awayGames: number;
+}
+
 export interface MatchSimulation {
   matchNumber: number;
   week: number;
+  matchInWeek: number;
   opponent: {
     id: string;
     orgId: OrgId;
     teamName: string;
+    short: string;
     season: number;
     rating: number;
     starPlayer: string;
+    roster: OpponentRosterPlayer[];
   };
   userGames: number;
   oppGames: number;
@@ -202,6 +250,9 @@ export interface MatchSimulation {
   mvpRole: Role;
   keyMoment: string;
   winProb: number;
+  games: MatchGameSummary[];
+  userForm: Record<Role, PlayerForm>;
+  oppForm: Record<Role, PlayerForm>;
   fanHypeAfter?: number;
   fanHypeDelta?: number;
   weekEvent?: string;
@@ -223,7 +274,12 @@ export interface StandingsRow {
 
 export interface SeasonSimResult {
   difficulty: DifficultyId;
+  leagueSeason: number;
+  replacedOrgId: OrgId;
+  replacedTeamName: string;
+  userOrgId?: OrgId;
   matches: MatchSimulation[];
+  otherMatchesByWeek: Record<number, AiWeekMatch[]>;
   wins: number;
   losses: number;
   gameWins: number;

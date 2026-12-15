@@ -314,7 +314,9 @@ export function simulateMplPlayoffs(params: {
     .filter((s) => !s.isUser)
     .slice(0, 6)
     .map((row, i) => {
-      const rosterMatch = TEAM_ROSTERS.find((r) => r.orgId === row.orgId);
+      const rosterMatch =
+        TEAM_ROSTERS.find((r) => r.season === 18 && r.orgId === row.orgId) ??
+        TEAM_ROSTERS.find((r) => r.orgId === row.orgId);
       const star = rosterMatch
         ? [...rosterMatch.players].sort((a, b) => b.ovr - a.ovr)[0].ign
         : row.short;

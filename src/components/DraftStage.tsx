@@ -3,6 +3,7 @@ import {
   ChevronDown,
   Dices,
   HelpCircle,
+  Pencil,
   Play,
   RefreshCw,
   Search,
@@ -14,17 +15,22 @@ import { ALL_PLAYERS, getSeasonMeta, ORGS } from '../data/mplData';
 import {
   calculatePlayerSalary,
   calculateRoleFit,
+  CURRENT_MPL_SEASON,
   DIFFICULTY_CONFIGS,
   evaluateTeam,
   formatBudget,
   generateDraftRolls,
   generateFanMandates,
+  getCurrentMplTeams,
   MIN_SLOT_RESERVE,
+  predictLeagueRank,
+  rollRandomCurrentOrg,
 } from '../engine/gameEngine';
 import type {
   DifficultyId,
   DraftedSlot,
   EraId,
+  OrgId,
   PlayerCard,
   Role,
   TeamSeasonRoster,
@@ -55,6 +61,8 @@ interface DraftStageProps {
     teamName: string;
     teamTag: string;
     budgetSpent?: number;
+    replacedOrgId: OrgId;
+    userOrgId?: OrgId;
   }) => void;
 }
 
@@ -142,8 +150,18 @@ export function DraftStage({
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerCard | null>(null);
   const [showMandates, setShowMandates] = useState(false);
   const [showSynergyDetail, setShowSynergyDetail] = useState(false);
-  const [teamName, setTeamName] = useState(defaultTeamName);
-  const [teamTag, setTeamTag] = useState(defaultTeamTag);
+  const currentMplTeams = useMemo(() => getCurrentMplTeams(), []);
+  const [identityMode, setIdentityMode] = useState<'club' | 'custom'>('club');
+  const [selectedClubOrg, setSelectedClubOrg] = useState<OrgId>(() =>
+    rollRandomCurrentOrg(seed),
+  );
+  const [teamPickerOpen, setTeamPickerOpen] = useState(false);
+  const [customTeamName, setCustomTeamName] = useState(
+    defaultTeamName === 'MPL ALL-STARS ID' ? '' : defaultTeamName,
+  );
+  const [customTeamTag, setCustomTeamTag] = useState(
+    defaultTeamTag === 'MPL' ? '' : defaultTeamTag,
+  );
 
   const [sandboxPickerOpen, setSandboxPickerOpen] = useState(false);
   const [sandboxSearch, setSandboxSearch] = useState('');
@@ -171,8 +189,25 @@ export function DraftStage({
     setSandboxPickerOpen(false);
     setShowMandates(false);
     setShowSynergyDetail(false);
+    setSelectedClubOrg(rollRandomCurrentOrg(seed));
     return clearSpinTimer;
   }, [seed, era, mode, effectiveDiff]);
+
+  const activeClub =
+    currentMplTeams.find((t) => t.orgId === selectedClubOrg) ??
+    currentMplTeams[0];
+  const resolvedTeamName =
+    identityMode === 'club'
+      ? activeClub.teamName
+      : customTeamName.trim() || 'MPL DREAM SQUAD';
+  const resolvedTeamTag =
+    identityMode === 'club'
+      ? activeClub.short
+      : (customTeamTag.trim() || 'CUS').toUpperCase().slice(0, 4);
+
+  const handleRollRandomClub = () => {
+    setSelectedClubOrg((prev) => rollRandomCurrentOrg(undefined, prev));
+  };
 
   const pickedCount = Object.keys(lineup).length;
   const isDraftComplete = pickedCount === 5;
@@ -386,11 +421,25 @@ export function DraftStage({
     if (!isDraftComplete) return;
     onCompleteDraft({
       lineup: lineup as Record<Role, DraftedSlot>,
-      teamName: teamName.trim() || 'MPL DREAM SQUAD',
-      teamTag: (teamTag.trim() || 'MPL').toUpperCase().slice(0, 4),
+      teamName: resolvedTeamName,
+      teamTag: resolvedTeamTag,
       budgetSpent: budgetLimit !== null ? totalBudgetSpent : 0,
+      replacedOrgId: activeClub.orgId,
+      userOrgId: identityMode === 'club' ? activeClub.orgId : undefined,
     });
   };
+
+  const predictedRank = useMemo(
+    () =>
+      isDraftComplete
+        ? predictLeagueRank(
+            evaluation.finalRating,
+            activeClub.orgId,
+            effectiveDiff,
+          )
+        : null,
+    [isDraftComplete, evaluation.finalRating, activeClub.orgId, effectiveDiff],
+  );
 
   const champLegendCount = Object.values(lineup).filter(
     (s) =>
@@ -707,6 +756,52 @@ export function DraftStage({
         {/* Top Clean Pill Selectors (EVOS 16-0 Style) */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex flex-wrap items-center gap-2">
+            {/* Liga S18 Current Badge */}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/12 bg-[#0E1523] text-xs">
+              <span className="text-slate-400">Liga</span>
+              <strong className="font-bold text-[#F5B731]">
+                MPL S{CURRENT_MPL_SEASON}
+              </strong>
+            </span>
+
+            {/* Team Identity / Replace Slot Pill (Roll 9 Tim or Custom) */}
+            <div className="inline-flex items-center rounded-full border border-white/15 bg-[#0E1523] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setTeamPickerOpen((v) => !v)}
+                className="inline-flex items-center gap-2 pl-2.5 pr-3 py-1.5 text-xs font-bold text-white hover:bg-white/[0.05] transition-colors"
+                title="Ubah nama tim, roll acak 9 tim MPL ID, atau buat tim sendiri"
+              >
+                {identityMode === 'club' ? (
+                  <TeamBadge orgId={activeClub.orgId} size="xs" />
+                ) : (
+                  <span className="px-1.5 py-0.5 rounded bg-[#E11D48] text-[10px] font-mono-code font-bold text-white">
+                    {resolvedTeamTag}
+                  </span>
+                )}
+                <span className="max-w-[140px] truncate">
+                  {identityMode === 'club'
+                    ? activeClub.teamName
+                    : resolvedTeamName}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                    teamPickerOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={handleRollRandomClub}
+                title="Roll acak dari 9 tim MPL ID S18"
+                aria-label="Roll acak dari 9 tim MPL ID"
+                className="px-2.5 py-1.5 border-l border-white/10 text-slate-300 hover:text-[#F5B731] hover:bg-white/[0.05] transition-colors"
+              >
+                <Dices className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
             {mode === 'solo' ? (
               <>
                 {/* Era Dropdown Pill */}
@@ -832,24 +927,150 @@ export function DraftStage({
           </div>
         </div>
 
+        {/* Collapsible Team Identity Picker (9 Tim MPL ID Roll Acak / Buat Tim Sendiri) */}
+        {teamPickerOpen && !isDraftComplete && (
+          <section className="mb-4 bg-[#0E1523] border border-white/15 rounded-2xl p-4 space-y-3.5 animate-roll-reveal">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl bg-[#080D16] p-1 border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setIdentityMode('club')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    identityMode === 'club'
+                      ? 'bg-[#E11D48] text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  9 Tim MPL ID S{CURRENT_MPL_SEASON}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIdentityMode('custom')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    identityMode === 'custom'
+                      ? 'bg-[#E11D48] text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Pencil className="w-3 h-3" aria-hidden="true" />
+                  Buat Tim Sendiri
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRollRandomClub}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5B731] hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-colors"
+                >
+                  <Dices className="w-3.5 h-3.5" aria-hidden="true" />
+                  Roll Acak 9 Tim
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTeamPickerOpen(false)}
+                  aria-label="Tutup pemilih tim"
+                  className="p-1 text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {identityMode === 'custom' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Nama Tim Sendiri
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={28}
+                    value={customTeamName}
+                    onChange={(e) => setCustomTeamName(e.target.value)}
+                    placeholder="Contoh: FAUZAN ESPORTS"
+                    className="w-full px-3 py-2 rounded-xl bg-[#080D16] border border-white/12 text-xs font-semibold text-white placeholder:text-slate-600 focus:border-[#E11D48] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Tag (2-4 Huruf)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={4}
+                    value={customTeamTag}
+                    onChange={(e) => setCustomTeamTag(e.target.value.toUpperCase())}
+                    placeholder="FZN"
+                    className="w-full px-3 py-2 rounded-xl bg-[#080D16] border border-white/12 text-xs font-mono-code font-bold uppercase text-white placeholder:text-slate-600 focus:border-[#E11D48] focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <div className="text-[11px] text-slate-400 mb-2">
+                {identityMode === 'club'
+                  ? `Pilih atau roll 1 dari 9 tim MPL ID S${CURRENT_MPL_SEASON} (lawanmu adalah 8 tim sisanya):`
+                  : `Pilih slot tim MPL ID S${CURRENT_MPL_SEASON} yang digantikan tim buatanmu:`}
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-3 gap-1.5">
+                {currentMplTeams.map((club) => {
+                  const active = club.orgId === activeClub.orgId;
+                  return (
+                    <button
+                      key={club.orgId}
+                      type="button"
+                      onClick={() => setSelectedClubOrg(club.orgId)}
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors ${
+                        active
+                          ? 'border-[#F5B731] bg-[#F5B731]/12 text-white'
+                          : 'border-white/8 bg-[#080D16] text-slate-300 hover:border-white/20'
+                      }`}
+                    >
+                      <TeamBadge orgId={club.orgId} size="xs" />
+                      <span className="text-[11px] font-bold truncate">
+                        {club.teamName}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* STAGE STATE 1: DRAFT COMPLETE (5/5) */}
         {isDraftComplete ? (
           <section className="bg-[#0E1523] border border-white/10 rounded-2xl p-5 space-y-5 animate-roll-reveal">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="font-mono-code text-[11px] font-bold uppercase text-emerald-400">
-                  5/5 Skuad Lengkap · {diffCfg.label}
+                  5/5 Skuad Lengkap · Liga MPL ID S{CURRENT_MPL_SEASON} · {diffCfg.label}
                 </div>
                 <h2 className="font-display text-4xl font-black text-white uppercase leading-none mt-1">
                   Siap Kejar Rekor 16-0
                 </h2>
               </div>
-              <div className="text-right">
-                <div className="font-mono-code text-[10px] uppercase text-slate-400">
-                  Rating Akhir
-                </div>
-                <div className="font-display text-5xl font-black text-[#F5B731] leading-none tabular-nums">
-                  {evaluation.finalRating.toFixed(1)}
+              <div className="flex items-end gap-5">
+                {predictedRank !== null && (
+                  <div className="text-right">
+                    <div className="font-mono-code text-[10px] uppercase text-slate-400">
+                      Prediksi Rank
+                    </div>
+                    <div className="font-display text-4xl font-black text-sky-400 leading-none tabular-nums">
+                      #{predictedRank}
+                      <span className="text-xl text-slate-500">/9</span>
+                    </div>
+                  </div>
+                )}
+                <div className="text-right">
+                  <div className="font-mono-code text-[10px] uppercase text-slate-400">
+                    Rating Akhir
+                  </div>
+                  <div className="font-display text-5xl font-black text-[#F5B731] leading-none tabular-nums">
+                    {evaluation.finalRating.toFixed(1)}
+                  </div>
                 </div>
               </div>
             </div>
@@ -872,41 +1093,157 @@ export function DraftStage({
               })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="team-name-input"
-                  className="block text-[11px] font-semibold text-slate-400 mb-1"
+            {/* Team Identity Box: Roll Acak 9 Tim MPL ID or Buat Tim Sendiri */}
+            <div className="rounded-xl bg-[#080D16] border border-white/10 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex rounded-lg bg-[#0E1523] p-1 border border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setIdentityMode('club')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                      identityMode === 'club'
+                        ? 'bg-[#E11D48] text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Pakai 9 Tim MPL ID
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIdentityMode('custom')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                      identityMode === 'custom'
+                        ? 'bg-[#E11D48] text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Pencil className="w-3 h-3" aria-hidden="true" />
+                    Buat Tim Sendiri
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleRollRandomClub}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5B731] hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-colors"
                 >
-                  Nama Tim
-                </label>
-                <input
-                  id="team-name-input"
-                  type="text"
-                  maxLength={28}
-                  value={teamName}
-                  onChange={(e) => setTeamName(e.target.value)}
-                  placeholder="Nama tim kamu"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#080D16] border border-white/12 text-sm font-semibold text-white placeholder:text-slate-600 focus:border-[#E11D48] focus:outline-none"
-                />
+                  <Dices className="w-3.5 h-3.5" aria-hidden="true" />
+                  Roll Acak 9 Tim
+                </button>
               </div>
-              <div>
-                <label
-                  htmlFor="team-tag-input"
-                  className="block text-[11px] font-semibold text-slate-400 mb-1"
-                >
-                  Tag (2-4 Huruf)
-                </label>
-                <input
-                  id="team-tag-input"
-                  type="text"
-                  maxLength={4}
-                  value={teamTag}
-                  onChange={(e) => setTeamTag(e.target.value.toUpperCase())}
-                  placeholder="MPL"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#080D16] border border-white/12 text-sm font-mono-code font-bold uppercase text-white placeholder:text-slate-600 focus:border-[#E11D48] focus:outline-none"
-                />
-              </div>
+
+              {identityMode === 'club' ? (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-[#0E1523] border border-[#F5B731]/35">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <TeamBadge orgId={activeClub.orgId} size="sm" />
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-white truncate">
+                          {activeClub.teamName}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          Bermain sebagai {activeClub.teamName} · Melawan 8 tim MPL ID S{CURRENT_MPL_SEASON} lainnya
+                        </div>
+                      </div>
+                    </div>
+                    <span className="font-mono-code text-xs font-bold text-[#F5B731] shrink-0">
+                      [{activeClub.short}]
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {currentMplTeams.map((club) => {
+                      const active = club.orgId === activeClub.orgId;
+                      return (
+                        <button
+                          key={club.orgId}
+                          type="button"
+                          onClick={() => setSelectedClubOrg(club.orgId)}
+                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-left transition-colors ${
+                            active
+                              ? 'border-[#F5B731] bg-[#F5B731]/12 text-white'
+                              : 'border-white/8 bg-[#0E1523] text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          <TeamBadge orgId={club.orgId} size="xs" />
+                          <span className="text-[11px] font-semibold truncate">
+                            {club.teamName}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <label
+                        htmlFor="team-name-input"
+                        className="block text-[11px] font-semibold text-slate-400 mb-1"
+                      >
+                        Nama Tim Sendiri
+                      </label>
+                      <input
+                        id="team-name-input"
+                        type="text"
+                        maxLength={28}
+                        value={customTeamName}
+                        onChange={(e) => setCustomTeamName(e.target.value)}
+                        placeholder="Contoh: FAUZAN ESPORTS"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1523] border border-white/12 text-sm font-semibold text-white placeholder:text-slate-600 focus:border-[#E11D48] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="team-tag-input"
+                        className="block text-[11px] font-semibold text-slate-400 mb-1"
+                      >
+                        Tag (2-4 Huruf)
+                      </label>
+                      <input
+                        id="team-tag-input"
+                        type="text"
+                        maxLength={4}
+                        value={customTeamTag}
+                        onChange={(e) =>
+                          setCustomTeamTag(e.target.value.toUpperCase())
+                        }
+                        placeholder="FZN"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1523] border border-white/12 text-sm font-mono-code font-bold uppercase text-white placeholder:text-slate-600 focus:border-[#E11D48] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-400 mb-1.5">
+                      Menggantikan slot di Liga MPL ID S{CURRENT_MPL_SEASON}:{' '}
+                      <strong className="text-white">{activeClub.teamName}</strong>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {currentMplTeams.map((club) => {
+                        const active = club.orgId === activeClub.orgId;
+                        return (
+                          <button
+                            key={club.orgId}
+                            type="button"
+                            onClick={() => setSelectedClubOrg(club.orgId)}
+                            className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border text-left transition-colors ${
+                              active
+                                ? 'border-[#F5B731] bg-[#F5B731]/12 text-white'
+                                : 'border-white/8 bg-[#0E1523] text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <TeamBadge orgId={club.orgId} size="xs" />
+                            <span className="text-[11px] font-semibold truncate">
+                              {club.short}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <button
@@ -915,7 +1252,7 @@ export function DraftStage({
               className="w-full inline-flex items-center justify-center gap-2.5 py-4 rounded-xl bg-[#E11D48] hover:bg-[#F43F5E] text-white font-display text-3xl font-black tracking-wide uppercase transition-colors shadow-lg shadow-rose-950/40"
             >
               <Play className="w-5 h-5 fill-current" aria-hidden="true" />
-              Mulai Musim (16 Match)
+              Mainkan Musim MPL ID S{CURRENT_MPL_SEASON} (16 Match)
             </button>
           </section>
         ) : diffCfg.allowFreePick && sandboxPickerOpen ? (

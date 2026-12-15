@@ -1,5 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, RotateCcw } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Copy,
+  FastForward,
+  Pause,
+  Play,
+  RotateCcw,
+  Swords,
+  Zap,
+} from 'lucide-react';
 import { submitLeaderboardEntry } from '../engine/api';
 import {
   buildShareText,
@@ -18,7 +31,15 @@ import {
   type MplPlayoffResult,
   type TacticId,
 } from '../engine/tournamentEngine';
-import type { DraftedSlot, EraId, Role, SeasonSimResult } from '../types';
+import type {
+  DraftedSlot,
+  EraId,
+  MatchPlayByPlayEvent,
+  PlayerForm,
+  Role,
+  SeasonSimResult,
+  StandingsRow,
+} from '../types';
 import { ROLES } from '../types';
 import { LiveMatchSimulator } from './LiveMatchSimulator';
 import { PlayoffInternationalView } from './PlayoffInternationalView';
@@ -36,6 +57,56 @@ interface SeasonSimulatorProps {
   onGoLeaderboard?: () => void;
 }
 
+type SimSpeedMode = '1x' | '2x' | '4x' | 'highlight';
+
+interface SimCursor {
+  matchIdx: number; // 0..15, 16 means finished
+  gameIdx: number; // 0..games.length-1
+  eventIdx: number; // 0..events.length-1
+}
+
+const ROLE_BADGE_CLS: Record<Role, string> = {
+  EXP: 'border-amber-400/50 text-amber-300 bg-amber-400/10',
+  JGL: 'border-emerald-400/50 text-emerald-300 bg-emerald-400/10',
+  MID: 'border-violet-400/50 text-violet-300 bg-violet-400/10',
+  GOLD: 'border-[#F5B731]/50 text-[#F5B731] bg-[#F5B731]/10',
+  ROAM: 'border-sky-400/50 text-sky-300 bg-sky-400/10',
+};
+
+const EVENT_TAG_CLS: Record<MatchPlayByPlayEvent['tag'], string> = {
+  'FIRST BLOOD': 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+  TURTLE: 'bg-[#F5B731]/20 text-[#F5B731] border-[#F5B731]/40',
+  TEAMFIGHT: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+  LORD: 'bg-amber-500/25 text-amber-200 border-amber-400/50',
+  TURRET: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/40',
+  VICTORY: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45',
+};
+
+function FormArrow({ form }: { form: PlayerForm }) {
+  if (form === 'UP') {
+    return (
+      <ArrowUpRight
+        className="w-3.5 h-3.5 text-emerald-400 shrink-0"
+        aria-label="Form naik"
+      />
+    );
+  }
+  if (form === 'DOWN') {
+    return (
+      <ArrowDownRight
+        className="w-3.5 h-3.5 text-rose-400 shrink-0"
+        aria-label="Form turun"
+      />
+    );
+  }
+  return (
+    <ArrowRight
+      className="w-3.5 h-3.5 text-slate-500 shrink-0"
+      aria-label="Form stabil"
+    />
+  );
+}
+
 export function SeasonSimulator({
   mode,
   era,
@@ -47,28 +118,277 @@ export function SeasonSimulator({
   onPlayAgain,
   onGoLeaderboard,
 }: SeasonSimulatorProps) {
-  const [revealedCount, setRevealedCount] = useState(0);
-  const [speedMs, setSpeedMs] = useState<number>(340);
+  const [cursor, setCursor] = useState<SimCursor>({
+    matchIdx: 0,
+    gameIdx: 0,
+    eventIdx: 0,
+  });
+  const [speedMode, setSpeedMode] = useState<SimSpeedMode>('1x');
+  const [paused, setPaused] = useState(false);
+  const [leftTab, setLeftTab] = useState<'duel' | 'stats'>('duel');
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [inspectMatchIdx, setInspectMatchIdx] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [playerName, setPlayerName] = useState('');
-  const [savedState, setSavedState] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const [postStage, setPostStage] = useState<'REGULAR' | 'PLAYOFFS' | 'INTL_HUB' | InternationalTournamentId>('REGULAR');
+  const [savedState, setSavedState] = useState<'idle' | 'saving' | 'saved'>(
+    'idle',
+  );
+  const [postStage, setPostStage] = useState<
+    'REGULAR' | 'PLAYOFFS' | 'INTL_HUB' | InternationalTournamentId
+  >('REGULAR');
   const [activeTactic, setActiveTactic] = useState<TacticId>('MACRO_CONTROL');
   const [playoffRes, setPlayoffRes] = useState<MplPlayoffResult | null>(null);
-  const [intlResults, setIntlResults] = useState<Partial<Record<InternationalTournamentId, InternationalResult>>>({});
+  const [intlResults, setIntlResults] = useState<
+    Partial<Record<InternationalTournamentId, InternationalResult>>
+  >({});
   const [liveRegMatchIdx, setLiveRegMatchIdx] = useState<number | null>(null);
 
   const evaluation = useMemo(() => evaluateTeam(lineup), [lineup]);
-  const isFinished = revealedCount >= result.matches.length;
+  const totalMatches = result.matches.length;
+  const isFinished = cursor.matchIdx >= totalMatches;
+  const completedCount = Math.min(totalMatches, cursor.matchIdx);
   const seedBase = `${teamName}-${result.wins}-${result.netGameWin}-${evaluation.finalRating}`;
 
   useEffect(() => {
-    setRevealedCount(0);
+    setCursor({ matchIdx: 0, gameIdx: 0, eventIdx: 0 });
+    setPaused(false);
+    setInspectMatchIdx(null);
+    setDetailOpen(false);
     setSavedState('idle');
     setPostStage('REGULAR');
     setPlayoffRes(null);
     setIntlResults({});
   }, [result]);
+
+  // Step-by-step live simulation ticker (EVOS 16-0 style!)
+  useEffect(() => {
+    if (isFinished || paused || liveRegMatchIdx !== null) return;
+
+    const delayMs =
+      speedMode === 'highlight'
+        ? 380
+        : speedMode === '4x'
+          ? 150
+          : speedMode === '2x'
+            ? 340
+            : 680;
+
+    const timer = window.setTimeout(() => {
+      setCursor((prev) => {
+        if (prev.matchIdx >= totalMatches) return prev;
+        if (speedMode === 'highlight') {
+          return { matchIdx: prev.matchIdx + 1, gameIdx: 0, eventIdx: 0 };
+        }
+        const match = result.matches[prev.matchIdx];
+        const game = match?.games?.[prev.gameIdx];
+        if (!match || !game) {
+          return { matchIdx: prev.matchIdx + 1, gameIdx: 0, eventIdx: 0 };
+        }
+        if (prev.eventIdx + 1 < game.events.length) {
+          return { ...prev, eventIdx: prev.eventIdx + 1 };
+        }
+        if (prev.gameIdx + 1 < match.games.length) {
+          return { matchIdx: prev.matchIdx, gameIdx: prev.gameIdx + 1, eventIdx: 0 };
+        }
+        return { matchIdx: prev.matchIdx + 1, gameIdx: 0, eventIdx: 0 };
+      });
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [cursor, isFinished, paused, speedMode, totalMatches, result.matches, liveRegMatchIdx]);
+
+  const handleSkipAll = () => {
+    setCursor({ matchIdx: totalMatches, gameIdx: 0, eventIdx: 0 });
+    setPaused(false);
+  };
+
+  const activeDisplayIdx =
+    inspectMatchIdx !== null
+      ? inspectMatchIdx
+      : isFinished
+        ? totalMatches - 1
+        : cursor.matchIdx;
+  const activeMatch = result.matches[activeDisplayIdx] ?? result.matches[0];
+  const isViewingLiveMatch =
+    !isFinished && inspectMatchIdx === null && activeDisplayIdx === cursor.matchIdx;
+
+  // Live score inside currently playing Bo3
+  const currentBo3Score = useMemo(() => {
+    if (!activeMatch) return { u: 0, o: 0 };
+    if (!isViewingLiveMatch) {
+      return { u: activeMatch.userGames, o: activeMatch.oppGames };
+    }
+    let u = 0;
+    let o = 0;
+    for (let g = 0; g < activeMatch.games.length; g++) {
+      const gm = activeMatch.games[g];
+      const gameDone =
+        g < cursor.gameIdx ||
+        (g === cursor.gameIdx && cursor.eventIdx >= gm.events.length - 1);
+      if (gameDone) {
+        if (gm.won) u += 1;
+        else o += 1;
+      }
+    }
+    return { u, o };
+  }, [activeMatch, isViewingLiveMatch, cursor.gameIdx, cursor.eventIdx]);
+
+  const activeGame =
+    activeMatch?.games?.[
+      isViewingLiveMatch
+        ? Math.min(cursor.gameIdx, activeMatch.games.length - 1)
+        : activeMatch.games.length - 1
+    ];
+
+  const activeEvent = useMemo(() => {
+    if (!activeGame) return null;
+    if (!isViewingLiveMatch) {
+      return activeGame.events[activeGame.events.length - 1] ?? null;
+    }
+    return (
+      activeGame.events[
+        Math.min(cursor.eventIdx, activeGame.events.length - 1)
+      ] ?? null
+    );
+  }, [activeGame, isViewingLiveMatch, cursor.eventIdx]);
+
+  const completedMatches = useMemo(
+    () => result.matches.slice(0, completedCount),
+    [result.matches, completedCount],
+  );
+  const liveWins = completedMatches.filter((m) => m.won).length;
+  const liveLosses = completedMatches.filter((m) => !m.won).length;
+  const liveGameWins = completedMatches.reduce((s, m) => s + m.userGames, 0);
+  const liveGameLosses = completedMatches.reduce((s, m) => s + m.oppGames, 0);
+  const liveDiff = liveGameWins - liveGameLosses;
+  const stillUndefeated = liveLosses === 0 && completedCount > 0;
+
+  const currentWeek = activeMatch?.week ?? 8;
+  const diffCfg =
+    DIFFICULTY_CONFIGS[result.difficulty] ?? DIFFICULTY_CONFIGS.normal;
+  const liveFanHype = result.hardcoreReport
+    ? (completedMatches[completedMatches.length - 1]?.fanHypeAfter ??
+      result.hardcoreReport.initialFanHype)
+    : null;
+
+  // Compute live standings dynamically as each user match & week AI matches finish!
+  const liveStandings: StandingsRow[] = useMemo(() => {
+    if (isFinished) return result.standings;
+
+    const map = new Map<string, StandingsRow>();
+    for (const row of result.standings) {
+      map.set(row.id, {
+        ...row,
+        wins: 0,
+        losses: 0,
+        gameWins: 0,
+        gameLosses: 0,
+        netGameWin: 0,
+      });
+    }
+
+    for (const m of completedMatches) {
+      const u = map.get('USER');
+      const o = map.get(m.opponent.id);
+      if (u) {
+        u.wins += m.won ? 1 : 0;
+        u.losses += m.won ? 0 : 1;
+        u.gameWins += m.userGames;
+        u.gameLosses += m.oppGames;
+        u.netGameWin = u.gameWins - u.gameLosses;
+      }
+      if (o) {
+        o.wins += m.won ? 0 : 1;
+        o.losses += m.won ? 1 : 0;
+        o.gameWins += m.oppGames;
+        o.gameLosses += m.userGames;
+        o.netGameWin = o.gameWins - o.gameLosses;
+      }
+    }
+
+    // Apply AI matches week-by-week in sync with user progress
+    const completedWeeks = Math.floor(completedCount / 2);
+    const hasFirstMatchOfCurWeek = completedCount % 2 === 1;
+    const partialWeekNum = completedWeeks + 1;
+
+    for (let wk = 1; wk <= 8; wk++) {
+      const weekMatches = result.otherMatchesByWeek[wk] ?? [];
+      const countToApply =
+        wk <= completedWeeks
+          ? weekMatches.length
+          : wk === partialWeekNum && hasFirstMatchOfCurWeek
+            ? Math.min(3, weekMatches.length)
+            : 0;
+      for (let i = 0; i < countToApply; i++) {
+        const am = weekMatches[i];
+        const home = map.get(am.homeId);
+        const away = map.get(am.awayId);
+        const homeWon = am.homeGames > am.awayGames;
+        if (home) {
+          home.wins += homeWon ? 1 : 0;
+          home.losses += homeWon ? 0 : 1;
+          home.gameWins += am.homeGames;
+          home.gameLosses += am.awayGames;
+          home.netGameWin = home.gameWins - home.gameLosses;
+        }
+        if (away) {
+          away.wins += homeWon ? 0 : 1;
+          away.losses += homeWon ? 1 : 0;
+          away.gameWins += am.awayGames;
+          away.gameLosses += am.homeGames;
+          away.netGameWin = away.gameWins - away.gameLosses;
+        }
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.netGameWin !== a.netGameWin) return b.netGameWin - a.netGameWin;
+      if (b.gameWins !== a.gameWins) return b.gameWins - a.gameWins;
+      return b.rating - a.rating;
+    });
+  }, [isFinished, result.standings, result.otherMatchesByWeek, completedMatches, completedCount]);
+
+  // Visible AI matches for current week (with finished state per match so card is never blank)
+  const currentWeekOtherMatches = useMemo(() => {
+    const list = result.otherMatchesByWeek[currentWeek] ?? [];
+    const completedWeeks = Math.floor(completedCount / 2);
+    const revealedInCurWeek = isFinished
+      ? list.length
+      : currentWeek <= completedWeeks
+        ? list.length
+        : currentWeek === completedWeeks + 1 && completedCount % 2 === 1
+          ? Math.min(3, list.length)
+          : 0;
+    return list.map((match, idx) => ({
+      match,
+      revealed: idx < revealedInCurWeek,
+    }));
+  }, [result.otherMatchesByWeek, currentWeek, isFinished, completedCount]);
+
+  // Live player season stats for "Timmu · Statistik" tab
+  const playerSeasonStats = useMemo(() => {
+    return ROLES.map((role) => {
+      const slot = lineup[role];
+      let mvps = 0;
+      let gamesPlayed = 0;
+      let gamesWon = 0;
+      for (const m of completedMatches) {
+        if (m.won && m.mvpRole === role) mvps += 1;
+        gamesPlayed += m.userGames + m.oppGames;
+        gamesWon += m.userGames;
+      }
+      const winRate =
+        gamesPlayed > 0 ? Math.round((gamesWon / gamesPlayed) * 100) : 0;
+      return {
+        role,
+        slot,
+        mvps,
+        gamesPlayed,
+        winRate,
+      };
+    });
+  }, [lineup, completedMatches]);
 
   const runPlayoffsWithTactic = (tactic: TacticId) => {
     const po = simulateMplPlayoffs({
@@ -87,7 +407,10 @@ export function SeasonSimulator({
     setPostStage('PLAYOFFS');
   };
 
-  const runIntlWithTactic = (tourId: InternationalTournamentId, tactic: TacticId) => {
+  const runIntlWithTactic = (
+    tourId: InternationalTournamentId,
+    tactic: TacticId,
+  ) => {
     const res = simulateInternationalTournament({
       type: tourId,
       lineup,
@@ -113,27 +436,6 @@ export function SeasonSimulator({
       runIntlWithTactic(postStage, nextTactic);
     }
   };
-
-  useEffect(() => {
-    if (isFinished) return;
-    const timer = setTimeout(() => {
-      setRevealedCount((c) => Math.min(result.matches.length, c + 1));
-    }, speedMs);
-    return () => clearTimeout(timer);
-  }, [revealedCount, isFinished, speedMs, result.matches.length]);
-
-  const revealedMatches = result.matches.slice(0, revealedCount);
-  const liveWins = revealedMatches.filter((m) => m.won).length;
-  const liveLosses = revealedMatches.filter((m) => !m.won).length;
-  const liveGameWins = revealedMatches.reduce((s, m) => s + m.userGames, 0);
-  const liveGameLosses = revealedMatches.reduce((s, m) => s + m.oppGames, 0);
-  const liveDiff = liveGameWins - liveGameLosses;
-  const stillUndefeated = liveLosses === 0 && revealedCount > 0;
-  const diffCfg = DIFFICULTY_CONFIGS[result.difficulty] ?? DIFFICULTY_CONFIGS.normal;
-  const liveFanHype = result.hardcoreReport
-    ? (revealedMatches[revealedMatches.length - 1]?.fanHypeAfter ??
-      result.hardcoreReport.initialFanHype)
-    : null;
 
   const handleCopyShare = async () => {
     const text = buildShareText(
@@ -189,222 +491,145 @@ export function SeasonSimulator({
   };
 
   return (
-    <div className="space-y-6">
-      {/* HERO BROADCAST SCOREBOARD */}
-      <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
-        {/* Top Ticker Bar */}
-        <div className="px-5 py-2.5 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 font-mono-code text-[11px]">
-            <span className="font-bold uppercase tracking-wider text-white">
+    <div className="space-y-5">
+      {/* TOP EVOS-STYLE SIMULATION CONTROL BAR */}
+      <section className="bg-[#0E1523] border border-white/10 rounded-2xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-2xl sm:text-3xl font-black tracking-wide text-white uppercase leading-none">
               {isFinished
-                ? 'FINAL REGULAR SEASON'
-                : `WEEK ${Math.min(8, Math.floor(revealedCount / 2) + 1)} / LIVE SIM`}
-            </span>
-            <span className="text-zinc-600">/</span>
-            <span className="font-bold uppercase text-slate-400">
-              {diffCfg.label}
+                ? `MUSIM REGULER SELESAI · MPL S${result.leagueSeason}`
+                : `MUSIM REGULER · WEEK ${currentWeek} DARI 8`}
             </span>
             {stillUndefeated && (
-              <>
-                <span className="text-zinc-600">/</span>
-                <span className="font-bold uppercase text-[#F5B731]">
-                  UNDEFEATED
-                </span>
-              </>
+              <span className="px-2 py-0.5 rounded bg-[#F5B731]/15 border border-[#F5B731]/40 font-mono-code text-[10px] font-bold text-[#F5B731]">
+                UNDEFEATED
+              </span>
             )}
           </div>
+          <div className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>
+              {result.userOrgId
+                ? `Bermain sebagai ${teamName} · Liga MPL ID S${result.leagueSeason}`
+                : `${teamName} menggantikan slot ${result.replacedTeamName}`}
+            </span>
+            <span className="text-slate-600">·</span>
+            <span className="text-slate-300 font-semibold">{diffCfg.label}</span>
+          </div>
+        </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                setLiveRegMatchIdx(
-                  Math.min(result.matches.length - 1, Math.max(0, revealedCount - 1)),
-                )
+        {/* Center Live W-L */}
+        <div className="flex items-center gap-4">
+          <div className="font-display text-5xl sm:text-6xl font-black leading-none tabular-nums flex items-center gap-1">
+            <span
+              className={
+                stillUndefeated ? 'text-[#F5B731]' : 'text-emerald-400'
               }
-              className="px-3 py-1 bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 font-mono-code text-[11px] font-bold"
             >
-              Live 2D Match
-            </button>
-            {!isFinished && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setSpeedMs(340)}
-                  className={`px-2.5 py-1 font-mono-code text-[11px] font-bold border ${
-                    speedMs === 340
-                      ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
-                      : 'bg-transparent text-slate-400 border-white/15 hover:text-white'
-                  }`}
-                >
-                  1x
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSpeedMs(130)}
-                  className={`px-2.5 py-1 font-mono-code text-[11px] font-bold border ${
-                    speedMs === 130
-                      ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
-                      : 'bg-transparent text-slate-400 border-white/15 hover:text-white'
-                  }`}
-                >
-                  2x
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRevealedCount(result.matches.length)}
-                  className="px-3 py-1 font-mono-code text-[11px] font-bold bg-[#E11D48] hover:bg-[#BE123C] text-white"
-                >
-                  Instan
-                </button>
-              </>
-            )}
+              {liveWins}
+            </span>
+            <span className="text-slate-600">-</span>
+            <span className={liveLosses > 0 ? 'text-rose-400' : 'text-slate-400'}>
+              {liveLosses}
+            </span>
+          </div>
+          <div className="hidden sm:block text-right font-mono-code text-[11px]">
+            <div
+              className={`font-bold ${
+                liveDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              }`}
+            >
+              {liveDiff >= 0 ? `+${liveDiff}` : liveDiff} Diff
+            </div>
+            <div className="text-slate-400">
+              {liveGameWins}W-{liveGameLosses}L
+            </div>
           </div>
         </div>
 
-        {/* Main Team & W-L Scoreboard Row */}
-        <div className="px-5 py-5 flex flex-wrap items-center justify-between gap-6">
-          <div>
-            <div className="font-mono-code text-xs font-bold text-slate-400">
-              [{teamTag}] / RATING {evaluation.finalRating.toFixed(1)}
-            </div>
-            <h1 className="font-display text-5xl sm:text-6xl font-black tracking-wide text-white leading-none uppercase mt-1">
-              {teamName}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-6 sm:gap-8">
-            <div className="text-right">
-              <div className="font-mono-code text-[10px] uppercase text-slate-400">
-                Match W-L
-              </div>
-              <div
-                className={`font-display text-6xl font-black leading-none tabular-nums ${
-                  liveLosses === 0 && revealedCount > 0
-                    ? 'text-[#F5B731]'
-                    : 'text-white'
-                }`}
-              >
-                {liveWins}
-                <span className="text-zinc-600 mx-1">-</span>
-                {liveLosses}
-              </div>
-            </div>
-
-            <div className="h-12 w-px bg-slate-800/80" />
-
-            <div className="text-right">
-              <div className="font-mono-code text-[10px] uppercase text-slate-400">
-                Game Diff
-              </div>
-              <div
-                className={`font-display text-4xl font-black leading-none tabular-nums ${
-                  liveDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                }`}
-              >
-                {liveDiff >= 0 ? `+${liveDiff}` : liveDiff}
-              </div>
-              <div className="font-mono-code text-[11px] text-slate-400 mt-1">
-                {liveGameWins}W-{liveGameLosses}L
-              </div>
-            </div>
-
-            {isFinished && (
-              <>
-                <div className="h-12 w-px bg-slate-800/80" />
-                <div className="text-right">
-                  <div className="font-mono-code text-[10px] uppercase text-slate-400">
-                    Rank
-                  </div>
-                  <div className="font-display text-5xl font-black leading-none text-[#F5B731] tabular-nums">
-                    #{result.userRank}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* 16-Match Result Strip */}
-        <div className="px-5 py-3 border-t border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-4">
-          <div className="grid grid-cols-8 sm:grid-cols-16 gap-1 flex-1 max-w-2xl">
-            {result.matches.map((m, idx) => {
-              const shown = idx < revealedCount;
-              return (
-                <div
-                  key={m.matchNumber}
-                  title={
-                    shown
-                      ? `M${m.matchNumber}: vs ${m.opponent.teamName} S${m.opponent.season} (${m.userGames}-${m.oppGames})`
-                      : `Match ${m.matchNumber}`
-                  }
-                  className={`h-7 flex items-center justify-center font-mono-code text-[11px] font-bold border ${
-                    !shown
-                      ? 'bg-[#0E1523] border-white/10 text-zinc-600'
-                      : m.won
-                        ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
-                        : 'bg-[#E11D48]/20 border-[#E11D48]/50 text-rose-300'
-                  }`}
-                >
-                  {shown ? (m.won ? 'W' : 'L') : m.matchNumber}
-                </div>
-              );
-            })}
-          </div>
-
-          {liveFanHype !== null && (
-            <div className="flex items-center gap-3 min-w-[230px]">
-              <div className="text-right">
-                <div className="font-mono-code text-[10px] uppercase text-slate-400">
-                  Fan Hype
-                </div>
-                <div
-                  className={`font-mono-code text-sm font-bold leading-none ${
-                    liveFanHype >= 80
-                      ? 'text-[#F5B731]'
-                      : liveFanHype <= 35
-                        ? 'text-rose-400'
-                        : 'text-zinc-100'
-                  }`}
-                >
-                  {liveFanHype}%
-                </div>
-              </div>
-              <div className="flex-1">
-                <div className="h-2 bg-slate-800/80 overflow-hidden">
-                  <div
-                    className={`h-full transition-all duration-300 ${
-                      liveFanHype >= 80
-                        ? 'bg-[#F5B731]'
-                        : liveFanHype <= 35
-                          ? 'bg-[#E11D48]'
-                          : 'bg-zinc-200'
+        {/* Right Speed / Sorotan / Lewati / Live 2D Controls */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!isFinished && (
+            <>
+              <div className="inline-flex items-center rounded-xl border border-white/12 bg-[#080D16] p-0.5">
+                {(['1x', '2x', '4x'] as const).map((sp) => (
+                  <button
+                    key={sp}
+                    type="button"
+                    onClick={() => {
+                      setSpeedMode(sp);
+                      setPaused(false);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg font-mono-code text-xs font-bold transition-colors ${
+                      speedMode === sp
+                        ? 'bg-white text-slate-950'
+                        : 'text-slate-400 hover:text-white'
                     }`}
-                    style={{ width: `${liveFanHype}%` }}
-                  />
-                </div>
-                <div className="font-mono-code text-[9px] text-slate-400 mt-1">
-                  {liveFanHype >= 80
-                    ? 'Arena Buff +1.2'
-                    : liveFanHype <= 35
-                      ? '#CoachOut -1.8'
-                      : 'Stabil'}
-                </div>
+                  >
+                    {sp}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpeedMode('highlight');
+                    setPaused(false);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    speedMode === 'highlight'
+                      ? 'bg-[#E11D48] text-white'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Zap className="w-3 h-3" aria-hidden="true" />
+                  Sorotan
+                </button>
               </div>
-            </div>
+
+              <button
+                type="button"
+                onClick={() => setPaused((p) => !p)}
+                aria-label={paused ? 'Lanjutkan simulasi' : 'Jeda simulasi'}
+                className="p-2 rounded-xl border border-white/12 bg-[#080D16] text-slate-300 hover:text-white transition-colors"
+              >
+                {paused ? (
+                  <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                ) : (
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSkipAll}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-white/12 bg-[#080D16] hover:bg-[#141E30] text-xs font-bold text-slate-200 transition-colors"
+              >
+                <FastForward className="w-3.5 h-3.5" aria-hidden="true" />
+                Lewati
+              </button>
+            </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setLiveRegMatchIdx(activeDisplayIdx)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F5B731] hover:bg-amber-300 text-slate-950 font-mono-code text-xs font-extrabold transition-colors"
+          >
+            <Swords className="w-3.5 h-3.5" aria-hidden="true" />
+            Live 2D
+          </button>
         </div>
       </section>
 
-      {/* LIVE 2D LAND OF DAWN MATCH MODAL/PANEL (REGULAR SEASON) */}
+      {/* LIVE 2D LAND OF DAWN MATCH MODAL/PANEL */}
       {liveRegMatchIdx !== null && result.matches[liveRegMatchIdx] && (
         <LiveMatchSimulator
-          stageTitle={`MPL ID Regular Season · Week ${result.matches[liveRegMatchIdx].week} Match ${result.matches[liveRegMatchIdx].matchNumber}`}
+          stageTitle={`MPL ID S${result.leagueSeason} · Week ${result.matches[liveRegMatchIdx].week} Match ${result.matches[liveRegMatchIdx].matchNumber}`}
           teamName={teamName}
           teamTag={teamTag}
           lineup={lineup}
-          opponentName={`${result.matches[liveRegMatchIdx].opponent.teamName} S${result.matches[liveRegMatchIdx].opponent.season}`}
-          opponentShort={result.matches[liveRegMatchIdx].opponent.orgId}
+          opponentName={result.matches[liveRegMatchIdx].opponent.teamName}
+          opponentShort={result.matches[liveRegMatchIdx].opponent.short}
           opponentOrgId={result.matches[liveRegMatchIdx].opponent.orgId}
           opponentRating={result.matches[liveRegMatchIdx].opponent.rating}
           opponentStar={result.matches[liveRegMatchIdx].opponent.starPlayer}
@@ -412,10 +637,9 @@ export function SeasonSimulator({
         />
       )}
 
-      {/* POST-SEASON EDITORIAL BROADCAST REPORT */}
+      {/* POST-SEASON EDITORIAL BROADCAST REPORT (APPEARS WHEN ALL 16 MATCHES FINISH) */}
       {isFinished && (
         <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden animate-roll-reveal">
-          {/* Verdict & Season MVP */}
           <div className="px-5 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div
@@ -428,7 +652,7 @@ export function SeasonSimulator({
                       : 'text-rose-400'
                 }`}
               >
-                Hasil Akhir Musim
+                Hasil Akhir Regular Season MPL ID S{result.leagueSeason} · Rank #{result.userRank}
               </div>
               <h2 className="font-display text-4xl sm:text-5xl font-black tracking-wide text-white leading-none uppercase mt-1">
                 {result.verdict.title}
@@ -459,7 +683,6 @@ export function SeasonSimulator({
             </div>
           </div>
 
-          {/* Starting 5 Broadcast Portrait Strip */}
           <div className="p-5 border-b border-white/10 bg-[#0A101C]">
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {ROLES.map((role) => {
@@ -480,7 +703,6 @@ export function SeasonSimulator({
             </div>
           </div>
 
-          {/* Hardcore Manager Dossier (Flat Editorial Rows, No Nested Pink Cards) */}
           {result.hardcoreReport && (
             <div className="border-b border-white/10">
               <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -542,7 +764,6 @@ export function SeasonSimulator({
                 </div>
               </div>
 
-              {/* 3 Mandates Ledger */}
               <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-[#0A101C]">
                 {result.hardcoreReport.mandates.map((m) => (
                   <div key={m.id} className="px-5 py-3">
@@ -567,17 +788,19 @@ export function SeasonSimulator({
             </div>
           )}
 
-          {/* Action Row */}
           <div className="px-5 py-3.5 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyShare}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-transparent hover:bg-slate-800/80 text-slate-100 border border-white/15 text-xs font-bold uppercase tracking-wide transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-transparent hover:bg-slate-800/80 text-slate-100 border border-white/15 text-xs font-bold uppercase tracking-wide transition-colors"
               >
                 {copied ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                    <Check
+                      className="w-3.5 h-3.5 text-emerald-400"
+                      aria-hidden="true"
+                    />
                     Tersalin
                   </>
                 ) : (
@@ -598,13 +821,13 @@ export function SeasonSimulator({
                     placeholder="Nama untuk klasemen"
                     aria-label="Nama untuk klasemen"
                     disabled={savedState === 'saved'}
-                    className="w-44 px-3 py-2.5 bg-[#080D16] border border-white/15 text-xs text-white placeholder:text-slate-400 focus:border-[#F5B731] focus:outline-none"
+                    className="w-44 px-3 py-2.5 rounded-xl bg-[#080D16] border border-white/15 text-xs text-white placeholder:text-slate-400 focus:border-[#F5B731] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleSaveLeaderboard}
                     disabled={savedState !== 'idle'}
-                    className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wide transition-colors ${
+                    className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide transition-colors ${
                       savedState === 'saved'
                         ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
                         : 'bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950'
@@ -616,7 +839,7 @@ export function SeasonSimulator({
                     <button
                       type="button"
                       onClick={onGoLeaderboard}
-                      className="px-3 py-2.5 text-xs font-bold text-slate-200 hover:text-white border border-white/15"
+                      className="px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:text-white border border-white/15"
                     >
                       Klasemen
                     </button>
@@ -630,7 +853,7 @@ export function SeasonSimulator({
                 <button
                   type="button"
                   onClick={handleStartPlayoffs}
-                  className="px-5 py-2.5 bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 text-xs font-extrabold uppercase tracking-wide transition-colors"
+                  className="px-5 py-2.5 rounded-xl bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 text-xs font-extrabold uppercase tracking-wide transition-colors"
                 >
                   Lanjut MPL ID Playoffs (Bo5/Bo7)
                 </button>
@@ -638,7 +861,7 @@ export function SeasonSimulator({
               <button
                 type="button"
                 onClick={onPlayAgain}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-bold uppercase tracking-wide transition-colors"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-bold uppercase tracking-wide transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 {mode === 'room' ? 'Kembali ke Room' : 'Main Draft Baru'}
@@ -654,6 +877,7 @@ export function SeasonSimulator({
           kind="PLAYOFFS"
           teamName={teamName}
           teamTag={teamTag}
+          userOrgId={result.userOrgId}
           lineup={lineup}
           playoffResult={playoffRes}
           activeTactic={activeTactic}
@@ -679,7 +903,7 @@ export function SeasonSimulator({
             <button
               type="button"
               onClick={() => setPostStage('PLAYOFFS')}
-              className="px-3.5 py-2 text-xs font-bold text-slate-200 border border-white/15 hover:text-white"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-200 border border-white/15 hover:text-white"
             >
               Kembali ke Playoffs
             </button>
@@ -768,6 +992,7 @@ export function SeasonSimulator({
             kind={postStage}
             teamName={teamName}
             teamTag={teamTag}
+            userOrgId={result.userOrgId}
             lineup={lineup}
             internationalResult={intlResults[postStage]}
             activeTactic={activeTactic}
@@ -779,179 +1004,585 @@ export function SeasonSimulator({
           />
         )}
 
-      {/* MATCH LEDGER + OFFICIAL STANDINGS TABLE */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Match Ledger */}
-        <section className="lg:col-span-7 bg-[#0E1523] border border-white/10">
+      {/* MAIN 2-COLUMN EVOS-STYLE LIVE SIMULATION ARENA */}
+      {activeMatch && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT COLUMN: DUEL 5v5 / TIMMU STATS + HASIL LAIN WEEK INI */}
+          <div className="lg:col-span-5 order-2 lg:order-1 space-y-4">
+            <section className="bg-[#0E1523] border border-white/10 rounded-2xl p-4 space-y-4">
+              {/* Segmented Tabs: Duel | Timmu · statistik */}
+              <div className="grid grid-cols-2 rounded-xl bg-[#080D16] p-1 border border-white/8">
+                <button
+                  type="button"
+                  onClick={() => setLeftTab('duel')}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    leftTab === 'duel'
+                      ? 'bg-[#141E30] text-white border border-sky-400/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Duel 5v5
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLeftTab('stats')}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    leftTab === 'stats'
+                      ? 'bg-[#141E30] text-white border border-sky-400/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Timmu · Statistik
+                </button>
+              </div>
+
+              {leftTab === 'duel' ? (
+                <div className="space-y-3">
+                  {/* Team vs Opponent Rating Header */}
+                  <div className="flex items-end justify-between gap-2 pb-2 border-b border-white/8">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        {result.userOrgId ? (
+                          <TeamBadge orgId={result.userOrgId} size="xs" />
+                        ) : (
+                          <span className="px-1.5 py-0.5 rounded bg-[#E11D48] font-mono-code text-[9px] font-bold text-white">
+                            {teamTag}
+                          </span>
+                        )}
+                        <span className="text-xs font-bold text-sky-300 truncate">
+                          {teamName}
+                        </span>
+                      </div>
+                      <div className="font-display text-4xl font-black text-white leading-none tabular-nums mt-1">
+                        {evaluation.finalRating.toFixed(1)}
+                      </div>
+                    </div>
+
+                    <span className="font-mono-code text-xs font-bold text-slate-500 pb-1">
+                      VS
+                    </span>
+
+                    <div className="text-right min-w-0">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <span className="text-xs font-bold text-slate-200 truncate">
+                          {activeMatch.opponent.teamName}
+                        </span>
+                        <TeamBadge orgId={activeMatch.opponent.orgId} size="xs" />
+                      </div>
+                      <div className="font-display text-4xl font-black text-white leading-none tabular-nums mt-1">
+                        {activeMatch.opponent.rating.toFixed(1)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 5 Role-by-Role Matchup Rows */}
+                  <div className="divide-y divide-white/[0.06]">
+                    {ROLES.map((role) => {
+                      const uSlot = lineup[role];
+                      const oppPlayer = activeMatch.opponent.roster.find(
+                        (p) => p.role === role,
+                      );
+                      const uForm = activeMatch.userForm[role] ?? 'STEADY';
+                      const oForm = activeMatch.oppForm[role] ?? 'STEADY';
+                      return (
+                        <div
+                          key={role}
+                          className="py-2.5 grid grid-cols-12 items-center gap-2"
+                        >
+                          <div className="col-span-5 flex items-center gap-1.5 min-w-0">
+                            <span className="text-xs sm:text-sm font-bold text-white truncate">
+                              {uSlot.player.ign}
+                            </span>
+                            <FormArrow form={uForm} />
+                          </div>
+
+                          <div className="col-span-2 flex justify-center">
+                            <span
+                              className={`w-11 text-center py-0.5 rounded-md border font-mono-code text-[10px] font-bold ${ROLE_BADGE_CLS[role]}`}
+                            >
+                              {role}
+                            </span>
+                          </div>
+
+                          <div className="col-span-5 flex items-center justify-end gap-1.5 min-w-0">
+                            <FormArrow form={oForm} />
+                            <span className="text-xs sm:text-sm font-semibold text-slate-200 truncate">
+                              {oppPlayer?.ign ?? activeMatch.opponent.starPlayer}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="divide-y divide-white/[0.06]">
+                  {playerSeasonStats.map(({ role, slot, mvps, winRate }) => (
+                    <div
+                      key={role}
+                      className="py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <PlayerAvatar
+                          ign={slot.player.ign}
+                          orgId={slot.player.orgId}
+                          size="xs"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-white truncate">
+                              {slot.player.ign}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.2 rounded border font-mono-code text-[9px] font-bold ${ROLE_BADGE_CLS[role]}`}
+                            >
+                              {role}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            OVR {slot.effectiveOvr} · {slot.player.signatureHero}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right font-mono-code text-[11px] shrink-0">
+                        <div className="font-bold text-[#F5B731]">
+                          {mvps}x MVP
+                        </div>
+                        <div className="text-slate-400">
+                          {completedCount > 0 ? `${winRate}% WR` : '—'}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* HASIL LAIN WEEK INI */}
+            <section className="bg-[#0E1523] border border-white/10 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-2xl font-black text-white uppercase tracking-wide leading-none">
+                  Hasil Lain Week {currentWeek}
+                </h3>
+                <span className="font-mono-code text-[10px] text-slate-400">
+                  MPL ID S{result.leagueSeason}
+                </span>
+              </div>
+
+              <div className="divide-y divide-white/[0.06]">
+                {currentWeekOtherMatches.map(({ match: am, revealed }) => {
+                  const homeWon = am.homeGames > am.awayGames;
+                  return (
+                    <div
+                      key={am.id}
+                      className="py-2 grid grid-cols-12 items-center gap-2 text-xs"
+                    >
+                      <div className="col-span-5 flex items-center gap-1.5 min-w-0">
+                        <TeamBadge orgId={am.homeOrgId} size="xs" />
+                        <span
+                          className={`truncate ${
+                            revealed && homeWon
+                              ? 'font-bold text-white'
+                              : 'text-slate-400'
+                          }`}
+                        >
+                          {am.homeShort}
+                        </span>
+                      </div>
+                      <div className="col-span-2 text-center font-mono-code font-bold tabular-nums">
+                        {revealed ? (
+                          <span className="text-slate-100">
+                            {am.homeGames}-{am.awayGames}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-500">VS</span>
+                        )}
+                      </div>
+                      <div className="col-span-5 flex items-center justify-end gap-1.5 min-w-0">
+                        <span
+                          className={`truncate ${
+                            revealed && !homeWon
+                              ? 'font-bold text-white'
+                              : 'text-slate-400'
+                          }`}
+                        >
+                          {am.awayShort}
+                        </span>
+                        <TeamBadge orgId={am.awayOrgId} size="xs" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+
+          {/* RIGHT COLUMN: LIVE MATCH PLAY-BY-PLAY STAGE + LIVE KLASEMEN */}
+          <div className="lg:col-span-7 order-1 lg:order-2 space-y-4">
+            {/* LIVE BO3 MATCH CARD */}
+            <section className="bg-[#0E1523] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-mono-code text-[11px]">
+                  <span className="font-bold text-white uppercase">
+                    WEEK {activeMatch.week} · LAGA {activeMatch.matchInWeek} DARI 2
+                  </span>
+                  <span className="text-slate-600">·</span>
+                  <span className="text-slate-400">Best of 3</span>
+                  {inspectMatchIdx !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setInspectMatchIdx(null)}
+                      className="ml-1 px-2 py-0.5 rounded bg-[#E11D48]/20 text-rose-300 text-[10px] font-bold hover:bg-[#E11D48]/30"
+                    >
+                      Kembali Live
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDetailOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+                >
+                  Detail pertandingan
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      detailOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              {/* Big Centered Bo3 Scoreboard */}
+              <div className="py-1 flex items-center justify-center gap-4 sm:gap-7">
+                <div className="flex items-center gap-2 min-w-0 justify-end flex-1">
+                  <span className="text-sm sm:text-base font-bold text-sky-300 truncate text-right">
+                    {teamName}
+                  </span>
+                  {result.userOrgId ? (
+                    <TeamBadge orgId={result.userOrgId} size="sm" />
+                  ) : (
+                    <span className="px-1.5 py-0.5 rounded bg-[#E11D48] font-mono-code text-[10px] font-bold text-white shrink-0">
+                      {teamTag}
+                    </span>
+                  )}
+                </div>
+
+                <div className="font-display text-5xl sm:text-6xl font-black text-white leading-none tabular-nums shrink-0 flex items-center gap-1.5">
+                  <span
+                    className={
+                      currentBo3Score.u === 2 ? 'text-emerald-400' : 'text-white'
+                    }
+                  >
+                    {currentBo3Score.u}
+                  </span>
+                  <span className="text-slate-600">-</span>
+                  <span
+                    className={
+                      currentBo3Score.o === 2 ? 'text-rose-400' : 'text-white'
+                    }
+                  >
+                    {currentBo3Score.o}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <TeamBadge orgId={activeMatch.opponent.orgId} size="sm" />
+                  <span className="text-sm sm:text-base font-bold text-white truncate">
+                    {activeMatch.opponent.teamName}
+                  </span>
+                </div>
+              </div>
+
+              {/* Live In-Game Event Ticker Bar (EVOS Signature Highlight Box!) */}
+              {activeEvent && (
+                <div
+                  key={`${activeMatch.matchNumber}-${activeEvent.gameNumber}-${activeEvent.minute}`}
+                  className={`rounded-xl border px-3.5 py-3 flex flex-wrap items-center gap-2.5 animate-match-pop ${
+                    activeEvent.side === 'USER'
+                      ? 'border-emerald-400/35 bg-emerald-500/[0.06]'
+                      : 'border-[#F5B731]/40 bg-[#F5B731]/[0.06]'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      activeEvent.side === 'USER'
+                        ? 'bg-emerald-400'
+                        : 'bg-[#F5B731]'
+                    }`}
+                  />
+                  <span className="font-mono-code text-xs text-slate-400 shrink-0 tabular-nums">
+                    G{activeEvent.gameNumber} · {activeEvent.minute}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded border font-mono-code text-[10px] font-bold uppercase shrink-0 ${EVENT_TAG_CLS[activeEvent.tag]}`}
+                  >
+                    {activeEvent.tag}
+                  </span>
+                  <span
+                    className={`text-xs font-bold shrink-0 ${
+                      activeEvent.side === 'USER'
+                        ? 'text-emerald-300'
+                        : 'text-rose-300'
+                    }`}
+                  >
+                    {activeEvent.actorTeam}
+                  </span>
+                  <span className="text-xs text-slate-200 leading-relaxed">
+                    {activeEvent.text}
+                  </span>
+                </div>
+              )}
+
+              {activeMatch.weekEvent && (
+                <div className="pl-3 border-l-2 border-[#F5B731] text-xs text-amber-200/90">
+                  {activeMatch.weekEvent}
+                </div>
+              )}
+
+              {/* Expandable Game-by-Game Detail */}
+              {detailOpen && (
+                <div className="space-y-2 pt-2 border-t border-white/10 animate-roll-reveal">
+                  {activeMatch.games.map((g) => (
+                    <div
+                      key={g.gameNumber}
+                      className="rounded-xl bg-[#080D16] border border-white/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono-code font-bold text-slate-400">
+                          Game {g.gameNumber}
+                        </span>
+                        <span
+                          className={`font-mono-code text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                            g.won
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-rose-500/20 text-rose-300'
+                          }`}
+                        >
+                          {g.won ? 'WIN' : 'LOSS'}
+                        </span>
+                        <span className="text-slate-300 font-mono-code">
+                          Kill {g.userKills}-{g.oppKills} · Lord {g.userLords}-
+                          {g.oppLords}
+                        </span>
+                      </div>
+                      <div className="font-mono-code text-[11px] text-slate-400">
+                        {g.duration} · MVP{' '}
+                        <strong className="text-white">{g.mvpIgn}</strong>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="text-xs text-slate-400 pt-1">
+                    {activeMatch.keyMoment}
+                  </div>
+                </div>
+              )}
+
+              {/* 16-Match Clickable Progress Strip + Fan Hype */}
+              <div className="pt-2 border-t border-white/8 flex flex-wrap items-center justify-between gap-3">
+                <div className="grid grid-cols-8 sm:grid-cols-16 gap-1 flex-1">
+                  {result.matches.map((m, idx) => {
+                    const done = idx < completedCount;
+                    const isCurrent = idx === activeDisplayIdx;
+                    return (
+                      <button
+                        key={m.matchNumber}
+                        type="button"
+                        disabled={!done && !isCurrent}
+                        onClick={() => done && setInspectMatchIdx(idx)}
+                        title={
+                          done
+                            ? `W${m.week} vs ${m.opponent.teamName} (${m.userGames}-${m.oppGames})`
+                            : `Match ${m.matchNumber} vs ${m.opponent.teamName}`
+                        }
+                        className={`h-7 rounded-md flex items-center justify-center font-mono-code text-[10px] font-bold border transition-colors ${
+                          isCurrent
+                            ? 'ring-1 ring-[#F5B731] border-[#F5B731] bg-[#141E30] text-white'
+                            : !done
+                              ? 'bg-[#080D16] border-white/8 text-slate-600'
+                              : m.won
+                                ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300 hover:bg-emerald-500/30'
+                                : 'bg-[#E11D48]/20 border-[#E11D48]/45 text-rose-300 hover:bg-[#E11D48]/30'
+                        }`}
+                      >
+                        {done ? (m.won ? 'W' : 'L') : m.matchNumber}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {liveFanHype !== null && (
+                  <div className="flex items-center gap-2 font-mono-code text-[11px] shrink-0">
+                    <span className="text-slate-400">Hype</span>
+                    <span
+                      className={`font-bold ${
+                        liveFanHype >= 80
+                          ? 'text-[#F5B731]'
+                          : liveFanHype <= 35
+                            ? 'text-rose-400'
+                            : 'text-white'
+                      }`}
+                    >
+                      {liveFanHype}%
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* LIVE UPDATING KLASEMEN MPL ID S18 (VISIBLE FROM MATCH 1!) */}
+            <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 bg-[#0A101C] border-b border-white/10">
+                <h3 className="font-display text-2xl font-black tracking-wide text-white uppercase leading-none">
+                  Klasemen MPL ID S{result.leagueSeason}
+                </h3>
+                <span className="font-mono-code text-[10px] uppercase text-slate-400">
+                  Top 2 Upper · Top 6 Playoffs
+                </span>
+              </div>
+
+              <div className="divide-y divide-white/[0.06]">
+                <div className="grid grid-cols-12 px-4 py-2 font-mono-code text-[10px] font-bold text-slate-400 uppercase bg-[#0A101C]">
+                  <span className="col-span-1">#</span>
+                  <span className="col-span-6">Tim</span>
+                  <span className="col-span-2 text-center">W-L</span>
+                  <span className="col-span-3 text-right">Game</span>
+                </div>
+                {liveStandings.map((row, idx) => {
+                  const rank = idx + 1;
+                  const isUpperCutoff = rank === 2;
+                  const isPlayoffCutoff = rank === 6;
+                  return (
+                    <div key={row.id}>
+                      <div
+                        className={`grid grid-cols-12 items-center px-4 py-2.5 text-xs transition-colors ${
+                          row.isUser
+                            ? 'bg-sky-500/14 text-white font-bold'
+                            : 'bg-[#0E1523] text-slate-200'
+                        }`}
+                      >
+                        <span
+                          className={`col-span-1 font-mono-code font-bold ${
+                            rank <= 2
+                              ? 'text-[#F5B731]'
+                              : rank <= 6
+                                ? 'text-emerald-400'
+                                : 'text-slate-500'
+                          }`}
+                        >
+                          {rank}
+                        </span>
+                        <div className="col-span-6 flex items-center gap-2 min-w-0 pr-1">
+                          {row.orgId ? (
+                            <TeamBadge orgId={row.orgId} size="xs" />
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded bg-[#E11D48] text-white font-mono-code text-[9px] font-bold shrink-0">
+                              {row.short}
+                            </span>
+                          )}
+                          <span className="truncate">{row.name}</span>
+                        </div>
+                        <span className="col-span-2 text-center font-mono-code font-bold tabular-nums">
+                          {row.wins}-{row.losses}
+                        </span>
+                        <span
+                          className={`col-span-3 text-right font-mono-code font-bold tabular-nums ${
+                            row.netGameWin > 0
+                              ? 'text-emerald-400'
+                              : row.netGameWin < 0
+                                ? 'text-rose-400'
+                                : 'text-slate-400'
+                          }`}
+                        >
+                          {row.netGameWin > 0
+                            ? `+${row.netGameWin}`
+                            : row.netGameWin}{' '}
+                          <span className="text-slate-500 font-normal">
+                            ({row.gameWins}-{row.gameLosses})
+                          </span>
+                        </span>
+                      </div>
+                      {isUpperCutoff && (
+                        <div className="border-t border-dashed border-[#F5B731]/30" />
+                      )}
+                      {isPlayoffCutoff && (
+                        <div className="px-4 py-1 bg-[#1A1014] border-y border-[#E11D48]/35 text-center font-mono-code text-[9px] font-bold uppercase tracking-widest text-rose-400">
+                          Batas Zona Playoffs (Top 6)
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* FULL MATCH HISTORY LOG (CLICK ANY MATCH TO INSPECT OR WATCH LIVE 2D) */}
+      {completedMatches.length > 0 && (
+        <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 bg-[#0A101C] border-b border-white/10">
-            <h3 className="font-display text-2xl font-black tracking-wide text-white uppercase">
-              Hasil Pertandingan (Week 1-8)
+            <h3 className="font-display text-2xl font-black tracking-wide text-white uppercase leading-none">
+              Riwayat Pertandingan (Week 1-8)
             </h3>
             <span className="font-mono-code text-xs text-slate-400">
-              {revealedCount} / 16
+              {completedCount} / {totalMatches}
             </span>
           </div>
 
-          <div className="divide-y divide-white/[0.07] max-h-[540px] overflow-y-auto">
-            {revealedMatches.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
-                Memulai pekan pembuka Regular Season MPL ID...
-              </div>
-            ) : (
-              [...revealedMatches].reverse().map((m) => (
-                <div
-                  key={m.matchNumber}
-                  className="px-4 py-3 flex items-start justify-between gap-4 animate-match-pop hover:bg-[#17171D]"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono-code text-[11px] text-slate-400">
-                        W{m.week}.M{m.matchNumber}
-                      </span>
-                      <span
-                        className={`font-mono-code text-[10px] font-bold uppercase ${
-                          m.won ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
-                      >
-                        {m.won ? 'WIN' : 'LOSS'}
-                      </span>
-                      <span className="text-xs text-zinc-600">vs</span>
-                      <TeamBadge orgId={m.opponent.orgId} size="xs" />
-                      <span className="text-sm font-bold text-white">
-                        {m.opponent.teamName}{' '}
-                        <span className="font-mono-code text-xs text-slate-400">
-                          S{m.opponent.season}
-                        </span>
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                      {m.keyMoment}
-                    </p>
-                    {m.weekEvent && (
-                      <p className="mt-1.5 pl-2.5 border-l-2 border-[#F5B731] text-[11px] text-amber-200/90">
-                        {m.weekEvent}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <div
-                      className={`font-display text-3xl font-black leading-none tabular-nums ${
+          <div className="divide-y divide-white/[0.06] max-h-[360px] overflow-y-auto">
+            {[...completedMatches].reverse().map((m) => (
+              <div
+                key={m.matchNumber}
+                onClick={() => setInspectMatchIdx(m.matchNumber - 1)}
+                className={`px-4 py-3 flex items-start justify-between gap-4 cursor-pointer transition-colors ${
+                  activeDisplayIdx === m.matchNumber - 1
+                    ? 'bg-sky-500/10'
+                    : 'hover:bg-white/[0.03]'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono-code text-[11px] text-slate-400">
+                      W{m.week}.M{m.matchNumber}
+                    </span>
+                    <span
+                      className={`font-mono-code text-[10px] font-bold uppercase ${
                         m.won ? 'text-emerald-400' : 'text-rose-400'
                       }`}
                     >
-                      {m.userGames}-{m.oppGames}
-                    </div>
-                    <div className="font-mono-code text-[10px] text-slate-400 mt-0.5">
-                      MVP {m.mvpIgn}
-                    </div>
-                    {m.fanHypeDelta !== undefined && (
-                      <div
-                        className={`font-mono-code text-[10px] font-bold mt-0.5 ${
-                          m.fanHypeDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
-                      >
-                        Hype {m.fanHypeDelta >= 0 ? `+${m.fanHypeDelta}` : m.fanHypeDelta}%
-                      </div>
-                    )}
+                      {m.won ? 'WIN' : 'LOSS'}
+                    </span>
+                    <span className="text-xs text-slate-600">vs</span>
+                    <TeamBadge orgId={m.opponent.orgId} size="xs" />
+                    <span className="text-sm font-bold text-white">
+                      {m.opponent.teamName}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                    {m.keyMoment}
+                  </p>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <div
+                    className={`font-display text-3xl font-black leading-none tabular-nums ${
+                      m.won ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
+                    {m.userGames}-{m.oppGames}
+                  </div>
+                  <div className="font-mono-code text-[10px] text-slate-400 mt-0.5">
+                    MVP {m.mvpIgn}
                   </div>
                 </div>
-              ))
-            )}
+              </div>
+            ))}
           </div>
         </section>
-
-        {/* Official Standings Table */}
-        <section className="lg:col-span-5 bg-[#0E1523] border border-white/10">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#0A101C] border-b border-white/10">
-            <h3 className="font-display text-2xl font-black tracking-wide text-white uppercase">
-              Klasemen MPL ID
-            </h3>
-            <span className="font-mono-code text-[10px] uppercase text-slate-400">
-              Top 6 Playoffs
-            </span>
-          </div>
-
-          {!isFinished ? (
-            <div className="py-12 px-4 text-center space-y-2">
-              <div className="font-display text-4xl font-black text-white tabular-nums">
-                {liveWins} - {liveLosses}
-              </div>
-              <p className="text-xs text-slate-400 max-w-xs mx-auto">
-                Klasemen akhir 9 tim MPL ID tampil otomatis setelah 16 match selesai.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-white/[0.07]">
-              <div className="grid grid-cols-12 px-4 py-2 font-mono-code text-[10px] font-bold text-slate-400 uppercase bg-[#0A101C]">
-                <span className="col-span-1">#</span>
-                <span className="col-span-6">Tim</span>
-                <span className="col-span-2 text-center">W-L</span>
-                <span className="col-span-3 text-right">Diff</span>
-              </div>
-              {result.standings.map((row, idx) => {
-                const rank = idx + 1;
-                const isCutoff = rank === 6;
-                return (
-                  <div key={row.id}>
-                    <div
-                      className={`grid grid-cols-12 items-center px-4 py-2.5 text-xs ${
-                        row.isUser
-                          ? 'bg-[#E11D48]/14 text-white font-bold'
-                          : 'bg-[#0E1523] text-slate-200'
-                      }`}
-                    >
-                      <span
-                        className={`col-span-1 font-mono-code font-bold ${
-                          rank <= 2
-                            ? 'text-[#F5B731]'
-                            : rank <= 6
-                              ? 'text-emerald-400'
-                              : 'text-slate-400'
-                        }`}
-                      >
-                        {rank}
-                      </span>
-                      <div className="col-span-6 flex items-center gap-2 min-w-0 pr-1">
-                        {row.orgId ? (
-                          <TeamBadge orgId={row.orgId} size="xs" />
-                        ) : (
-                          <span className="px-1.5 py-0.5 bg-[#E11D48] text-white font-mono-code text-[9px] font-bold shrink-0">
-                            {row.short}
-                          </span>
-                        )}
-                        <span className="truncate">{row.name}</span>
-                      </div>
-                      <span className="col-span-2 text-center font-mono-code font-bold tabular-nums">
-                        {row.wins}-{row.losses}
-                      </span>
-                      <span
-                        className={`col-span-3 text-right font-mono-code font-bold tabular-nums ${
-                          row.netGameWin >= 0
-                            ? 'text-emerald-400'
-                            : 'text-rose-400'
-                        }`}
-                      >
-                        {row.netGameWin >= 0
-                          ? `+${row.netGameWin}`
-                          : row.netGameWin}{' '}
-                        <span className="text-slate-400 font-normal">
-                          ({row.gameWins}-{row.gameLosses})
-                        </span>
-                      </span>
-                    </div>
-                    {isCutoff && (
-                      <div className="px-4 py-1 bg-[#1A1014] border-y border-[#E11D48]/40 text-center font-mono-code text-[9px] font-bold uppercase tracking-widest text-rose-400">
-                        Batas Zona Playoffs (Top 6)
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+      )}
     </div>
   );
 }
