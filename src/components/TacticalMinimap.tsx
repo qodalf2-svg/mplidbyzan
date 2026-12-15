@@ -153,27 +153,27 @@ function buildSceneTarget(
         ? '#5CE1FF'
         : '#FB7185';
 
-  // FIRST BLOOD: Authentic full-map spread with Gold/Bot lane gank (just like EVOS reference!)
+  // FIRST BLOOD: Authentic full-map spread with Gold/Bot lane gank (EVOS style, clean label spacing)
   if (event.tag === 'FIRST BLOOD') {
     return {
       bluePos: {
         EXP: [9, 15],
-        JGL: [85, 86],
+        JGL: [81, 83],
         MID: [45, 54],
         GOLD: [90, 91],
-        ROAM: [77, 89],
+        ROAM: [71, 90],
       },
       redPos: {
         EXP: [16, 8],
         JGL: [77, 52],
         MID: [53, 46],
-        GOLD: [92, 83],
-        ROAM: [89, 77],
+        GOLD: [92, 82],
+        ROAM: [86, 72],
       },
       cameraCenter: [50, 50],
       cameraSize: 100,
       isSlowmo: false,
-      focusPoint: [88, 85],
+      focusPoint: [87, 84],
       lordPos: null,
       deadBlueRoles: userFav ? [] : ['GOLD'],
       deadRedRoles: userFav ? ['GOLD'] : [],
@@ -189,21 +189,21 @@ function buildSceneTarget(
     const isSecond = eventIndex >= 2;
     return {
       bluePos: {
-        EXP: [19, 24],
+        EXP: [17, 24],
         JGL: [27, 33],
-        MID: [35, 39],
-        GOLD: isSecond ? [46, 48] : [82, 91],
-        ROAM: [25, 42],
+        MID: [37, 42],
+        GOLD: isSecond ? [47, 51] : [82, 91],
+        ROAM: [22, 44],
       },
       redPos: {
-        EXP: [34, 17],
-        JGL: [34, 28],
-        MID: [42, 31],
-        GOLD: isSecond ? [53, 41] : [91, 82],
-        ROAM: [39, 23],
+        EXP: [34, 15],
+        JGL: [34, 27],
+        MID: [45, 31],
+        GOLD: isSecond ? [56, 41] : [91, 82],
+        ROAM: [42, 21],
       },
-      cameraCenter: [36, 36],
-      cameraSize: isSecond ? 78 : 88,
+      cameraCenter: [50, 50],
+      cameraSize: 100,
       isSlowmo: false,
       focusPoint: [30.5, 30.5],
       lordPos: null,
@@ -216,25 +216,25 @@ function buildSceneTarget(
     };
   }
 
-  // TEAMFIGHT: Slowmo zoom on River/Mid clash with clean spacing & sequential kill drops
+  // TEAMFIGHT: Full-map EVOS view with River/Mid clash & clean label spacing
   if (event.tag === 'TEAMFIGHT') {
     return {
       bluePos: {
-        EXP: [36, 45],
-        JGL: [45, 39],
-        MID: [36, 58],
-        GOLD: [46, 63],
-        ROAM: [49, 51],
+        EXP: [33, 43],
+        JGL: [44, 37],
+        MID: [33, 59],
+        GOLD: [45, 66],
+        ROAM: [47, 51],
       },
       redPos: {
-        EXP: [56, 39],
-        JGL: [61, 49],
-        MID: [65, 37],
-        GOLD: [68, 52],
-        ROAM: [57, 58],
+        EXP: [57, 36],
+        JGL: [62, 48],
+        MID: [69, 34],
+        GOLD: [72, 53],
+        ROAM: [58, 61],
       },
-      cameraCenter: [52, 50],
-      cameraSize: 66,
+      cameraCenter: [50, 50],
+      cameraSize: 100,
       isSlowmo: true,
       focusPoint: [52, 50],
       lordPos: null,
@@ -247,25 +247,25 @@ function buildSceneTarget(
     };
   }
 
-  // LORD: Slowmo zoom on Lord Pit (69.5, 69.5) + marching Lord crown
+  // LORD: Full-map EVOS view on Lord Pit (69.5, 69.5) + marching Lord crown
   if (event.tag === 'LORD') {
     return {
       bluePos: {
-        EXP: [56, 65],
+        EXP: [54, 64],
         JGL: [64, 71],
-        MID: [56, 79],
-        GOLD: [68, 84],
-        ROAM: [63, 58],
+        MID: [54, 80],
+        GOLD: [68, 86],
+        ROAM: [62, 56],
       },
       redPos: {
-        EXP: [75, 58],
-        JGL: [77, 68],
-        MID: [85, 61],
-        GOLD: [86, 75],
-        ROAM: [76, 80],
+        EXP: [76, 56],
+        JGL: [78, 67],
+        MID: [87, 59],
+        GOLD: [88, 76],
+        ROAM: [77, 81],
       },
-      cameraCenter: [70, 70],
-      cameraSize: 66,
+      cameraCenter: [50, 50],
+      cameraSize: 100,
       isSlowmo: true,
       focusPoint: [69.5, 69.5],
       lordPos: userFav ? [71, 51] : [51, 71],
@@ -286,21 +286,21 @@ function buildSceneTarget(
   if (userFav) {
     return {
       bluePos: {
-        EXP: [72, 14],
-        JGL: [80, 21],
-        MID: [72, 28],
-        GOLD: [81, 32],
-        ROAM: [86, 25],
+        EXP: [70, 14],
+        JGL: [79, 22],
+        MID: [70, 29],
+        GOLD: [81, 34],
+        ROAM: [88, 27],
       },
       redPos: {
-        EXP: [86, 9],
-        JGL: [92, 16],
-        MID: [81, 10],
-        GOLD: [92, 24],
+        EXP: [86, 8],
+        JGL: [93, 16],
+        MID: [79, 8],
+        GOLD: [93, 25],
         ROAM: [88, 17],
       },
-      cameraCenter: [78, 22],
-      cameraSize: 62,
+      cameraCenter: [50, 50],
+      cameraSize: 100,
       isSlowmo: true,
       focusPoint: [87.5, 12.5],
       lordPos: [79, 15],
@@ -315,21 +315,21 @@ function buildSceneTarget(
 
   return {
     bluePos: {
-      EXP: [14, 91],
-      JGL: [8, 84],
-      MID: [19, 90],
-      GOLD: [8, 76],
+      EXP: [14, 92],
+      JGL: [7, 84],
+      MID: [21, 92],
+      GOLD: [7, 75],
       ROAM: [12, 83],
     },
     redPos: {
-      EXP: [28, 86],
-      JGL: [20, 79],
-      MID: [28, 72],
-      GOLD: [19, 68],
-      ROAM: [14, 75],
+      EXP: [30, 86],
+      JGL: [21, 78],
+      MID: [30, 71],
+      GOLD: [19, 66],
+      ROAM: [12, 73],
     },
-    cameraCenter: [22, 78],
-    cameraSize: 62,
+    cameraCenter: [50, 50],
+    cameraSize: 100,
     isSlowmo: true,
     focusPoint: [12.5, 87.5],
     lordPos: [21, 85],
@@ -458,7 +458,7 @@ export function TacticalMinimap({
       </div>
 
       {/* EVOS-Style Square Schematic Vector MLBB Minimap */}
-      <div className="w-full max-w-[440px] mx-auto aspect-square">
+      <div className="w-full max-w-[440px] mx-auto aspect-square rounded-2xl border border-[#273957] bg-[#0B1325] overflow-hidden">
         <svg
           viewBox={`${vbX.toFixed(2)} ${vbY.toFixed(2)} ${camSize.toFixed(2)} ${camSize.toFixed(2)}`}
           preserveAspectRatio="xMidYMid meet"
