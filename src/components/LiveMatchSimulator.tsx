@@ -680,14 +680,14 @@ export function LiveMatchSimulator({
   const activeCallMeta = COACH_CALLS.find((c) => c.id === activeCall);
 
   return (
-    <section className="bg-[#121216] border border-zinc-800 animate-roll-reveal">
+    <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden animate-roll-reveal">
       {/* TOP CONTROL BAR */}
-      <div className="px-5 py-2.5 border-b border-zinc-800 bg-[#0D0D11] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-2.5 border-b border-white/10 bg-[#0D0D11] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 font-mono-code text-[11px]">
           <span className="px-2 py-0.5 bg-[#E11D48] text-white font-bold uppercase">
             {winner ? 'FINAL' : 'LIVE MATCH'}
           </span>
-          <span className="text-zinc-300 font-bold uppercase">{stageTitle}</span>
+          <span className="text-slate-200 font-bold uppercase">{stageTitle}</span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -695,7 +695,7 @@ export function LiveMatchSimulator({
             type="button"
             onClick={() => setPaused((p) => !p)}
             disabled={Boolean(winner)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#191920] border border-zinc-700 text-zinc-200 font-mono-code text-[11px] font-bold hover:text-white"
+            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#141E30] border border-white/15 text-slate-100 font-mono-code text-[11px] font-bold hover:text-white"
           >
             {paused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
             {paused ? 'Lanjut' : 'Pause'}
@@ -707,8 +707,8 @@ export function LiveMatchSimulator({
               onClick={() => setSpeed(sp)}
               className={`px-2 py-1 font-mono-code text-[11px] font-bold border ${
                 speed === sp
-                  ? 'bg-[#E5B94C] text-zinc-950 border-[#E5B94C]'
-                  : 'bg-transparent text-zinc-400 border-zinc-800 hover:text-white'
+                  ? 'bg-[#F5B731] text-zinc-950 border-[#F5B731]'
+                  : 'bg-transparent text-slate-400 border-white/10 hover:text-white'
               }`}
             >
               {sp}x
@@ -718,7 +718,7 @@ export function LiveMatchSimulator({
             type="button"
             onClick={onClose}
             aria-label="Tutup Live Match"
-            className="ml-2 p-1.5 text-zinc-400 hover:text-white border border-zinc-800"
+            className="ml-2 p-1.5 text-slate-400 hover:text-white border border-white/10"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -726,21 +726,21 @@ export function LiveMatchSimulator({
       </div>
 
       {/* MPL ID BROADCAST TOP SCOREBOARD HUD */}
-      <div className="px-5 py-4 border-b border-zinc-800 bg-[#14141A] grid grid-cols-1 md:grid-cols-11 items-center gap-4">
+      <div className="px-5 py-4 border-b border-white/10 bg-[#14141A] grid grid-cols-1 md:grid-cols-11 items-center gap-4">
         {/* BLUE TEAM */}
         <div className="md:col-span-4 flex items-center md:justify-end gap-3.5">
           <div className="md:text-right min-w-0">
             <div className="font-display text-3xl sm:text-4xl font-black text-white uppercase leading-none truncate">
               {teamName}
             </div>
-            <div className="font-mono-code text-[11px] text-zinc-400 mt-1 flex flex-wrap md:justify-end gap-x-3">
+            <div className="font-mono-code text-[11px] text-slate-400 mt-1 flex flex-wrap md:justify-end gap-x-3">
               <span className="text-sky-400 font-bold">{blueGoldK.toFixed(1)}K Gold</span>
               <span>Turret {blueTurretsDestroyed}</span>
               <span>Lord {blueLords}</span>
             </div>
           </div>
           {userLogo ? (
-            <div className="w-13 h-13 p-1.5 bg-[#16161C] border border-sky-500/50 shrink-0">
+            <div className="w-13 h-13 p-1.5 bg-[#141E30] border border-sky-500/50 shrink-0">
               <img
                 src={userLogo}
                 alt={teamName}
@@ -762,7 +762,7 @@ export function LiveMatchSimulator({
             <span className="font-display text-6xl font-black text-sky-400 leading-none tabular-nums">
               {blueKills}
             </span>
-            <div className="px-3.5 py-1.5 bg-[#0B0B0D] border border-zinc-700">
+            <div className="px-3.5 py-1.5 bg-[#080D16] border border-white/15">
               <div className="font-mono-code text-lg font-bold text-white leading-none tabular-nums">
                 {formatClock(seconds)}
               </div>
@@ -783,7 +783,7 @@ export function LiveMatchSimulator({
         {/* RED TEAM */}
         <div className="md:col-span-4 flex items-center gap-3.5">
           {oppLogoResolved ? (
-            <div className="w-13 h-13 p-1.5 bg-[#16161C] border border-rose-500/50 shrink-0">
+            <div className="w-13 h-13 p-1.5 bg-[#141E30] border border-rose-500/50 shrink-0">
               <img
                 src={oppLogoResolved}
                 alt={opponentName}
@@ -801,7 +801,7 @@ export function LiveMatchSimulator({
             <div className="font-display text-3xl sm:text-4xl font-black text-white uppercase leading-none truncate">
               {opponentName}
             </div>
-            <div className="font-mono-code text-[11px] text-zinc-400 mt-1 flex flex-wrap gap-x-3">
+            <div className="font-mono-code text-[11px] text-slate-400 mt-1 flex flex-wrap gap-x-3">
               <span className="text-rose-400 font-bold">{redGoldK.toFixed(1)}K Gold</span>
               <span>Turret {redTurretsDestroyed}</span>
               <span>Lord {redLords}</span>
@@ -811,10 +811,10 @@ export function LiveMatchSimulator({
       </div>
 
       {/* MAIN STAGE: HIGH-RES SANCTUM ISLAND MAP + BROADCAST TELEMETRY */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-zinc-800">
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
         {/* LEFT: HIGH-RES LAND OF DAWN WITH REAL PORTRAIT TOKENS */}
         <div className="lg:col-span-6 p-4 sm:p-5 bg-[#0C0C0F] flex flex-col gap-4">
-          <div className="flex items-center justify-between font-mono-code text-[10px] uppercase text-zinc-400">
+          <div className="flex items-center justify-between font-mono-code text-[10px] uppercase text-slate-400">
             <span>SANCTUM ISLAND · LAND OF DAWN (5V5 LIVE)</span>
             <span>
               Base HP: <strong className="text-sky-400">{blueBaseHp}%</strong> /{' '}
@@ -823,7 +823,7 @@ export function LiveMatchSimulator({
           </div>
 
           {/* Real High-Res Map Container */}
-          <div className="relative aspect-square w-full max-w-[500px] mx-auto border border-zinc-700 overflow-hidden bg-[#0A1014]">
+          <div className="relative aspect-square w-full max-w-[500px] mx-auto border border-white/15 overflow-hidden bg-[#0A1014]">
             <img
               src="/maps/land-of-dawn.jpg"
               alt="Land of Dawn Tactical Map"
@@ -845,20 +845,20 @@ export function LiveMatchSimulator({
             {banner && !winner && (
               <div className="pointer-events-none absolute top-2.5 inset-x-3 z-20 flex justify-center">
                 <div
-                  className={`px-3.5 py-1.5 bg-[#0B0B0D]/90 border-l-2 backdrop-blur-[2px] shadow-md max-w-full ${
+                  className={`px-3.5 py-1.5 bg-[#080D16]/90 border-l-2 backdrop-blur-[2px] shadow-md max-w-full ${
                     banner.favorable
-                      ? 'border-[#E5B94C]'
+                      ? 'border-[#F5B731]'
                       : 'border-[#E11D48]'
                   }`}
                 >
                   <div
                     className={`font-display text-lg font-black uppercase leading-none tracking-wide ${
-                      banner.favorable ? 'text-[#E5B94C]' : 'text-rose-400'
+                      banner.favorable ? 'text-[#F5B731]' : 'text-rose-400'
                     }`}
                   >
                     {banner.title}
                   </div>
-                  <div className="text-[10px] text-zinc-300 truncate max-w-[360px] mt-0.5">
+                  <div className="text-[10px] text-slate-200 truncate max-w-[360px] mt-0.5">
                     {banner.subtitle}
                   </div>
                 </div>
@@ -879,7 +879,7 @@ export function LiveMatchSimulator({
                     y1={p.y}
                     x2={activeCallMeta.target[0]}
                     y2={activeCallMeta.target[1]}
-                    stroke="#E5B94C"
+                    stroke="#F5B731"
                     strokeWidth="0.35"
                     strokeDasharray="1.4 1.2"
                     opacity="0.5"
@@ -911,14 +911,14 @@ export function LiveMatchSimulator({
                   <circle
                     r="6.2"
                     fill="none"
-                    stroke={clashPing.side === 'BLUE' ? '#E5B94C' : '#E11D48'}
+                    stroke={clashPing.side === 'BLUE' ? '#F5B731' : '#E11D48'}
                     strokeWidth="0.85"
                     opacity="0.9"
                   />
                   <circle
                     r="9.2"
                     fill="none"
-                    stroke={clashPing.side === 'BLUE' ? '#E5B94C' : '#E11D48'}
+                    stroke={clashPing.side === 'BLUE' ? '#F5B731' : '#E11D48'}
                     strokeWidth="0.35"
                     opacity="0.45"
                   />
@@ -935,8 +935,8 @@ export function LiveMatchSimulator({
                 <div
                   className={`px-1.5 py-0.5 text-[9px] font-mono-code font-black border shadow ${
                     lordPos.side === 'BLUE'
-                      ? 'bg-[#E5B94C] text-zinc-950 border-white'
-                      : 'bg-[#E11D48] text-white border-[#E5B94C]'
+                      ? 'bg-[#F5B731] text-zinc-950 border-white'
+                      : 'bg-[#E11D48] text-white border-[#F5B731]'
                   }`}
                 >
                   LORD
@@ -955,7 +955,7 @@ export function LiveMatchSimulator({
                   <div className="w-8 h-8 rounded-full bg-[#1C0B10]/95 border-2 border-[#E11D48] shadow-[0_2px_8px_rgba(0,0,0,0.85)] flex items-center justify-center">
                     <RoleLaneIcon role={e.role} side="RED" size={18} />
                   </div>
-                  <div className="w-7 h-1 bg-zinc-900 border border-black/80 mt-0.5 overflow-hidden">
+                  <div className="w-7 h-1 bg-[#0A101C] border border-black/80 mt-0.5 overflow-hidden">
                     <div
                       className="h-full bg-[#E11D48]"
                       style={{ width: `${e.hp}%` }}
@@ -977,13 +977,13 @@ export function LiveMatchSimulator({
                 }}
               >
                 <div className="flex flex-col items-center">
-                  <span className="px-1.5 py-[1px] bg-[#0B0B0D]/92 border border-zinc-700/80 text-[9px] font-bold text-white leading-tight whitespace-nowrap mb-0.5 shadow">
+                  <span className="px-1.5 py-[1px] bg-[#080D16]/92 border border-white/15/80 text-[9px] font-bold text-white leading-tight whitespace-nowrap mb-0.5 shadow">
                     {p.ign}
                   </span>
                   <div className="w-9 h-9 rounded-full bg-[#0C1826]/95 border-2 border-sky-400 shadow-[0_2px_8px_rgba(0,0,0,0.85)] flex items-center justify-center">
                     <RoleLaneIcon role={p.role} side="BLUE" size={20} />
                   </div>
-                  <div className="w-8 h-1 bg-zinc-900 border border-black/80 mt-0.5 overflow-hidden">
+                  <div className="w-8 h-1 bg-[#0A101C] border border-black/80 mt-0.5 overflow-hidden">
                     <div
                       className="h-full bg-emerald-400"
                       style={{ width: `${p.hp}%` }}
@@ -995,15 +995,15 @@ export function LiveMatchSimulator({
 
             {/* Victory / Defeat Overlay */}
             {winner && (
-              <div className="absolute inset-0 z-30 bg-[#0B0B0D]/82 flex flex-col items-center justify-center p-6 text-center">
+              <div className="absolute inset-0 z-30 bg-[#080D16]/82 flex flex-col items-center justify-center p-6 text-center">
                 <div
                   className={`font-display text-7xl font-black uppercase leading-none ${
-                    winner === 'BLUE' ? 'text-[#E5B94C]' : 'text-rose-500'
+                    winner === 'BLUE' ? 'text-[#F5B731]' : 'text-rose-500'
                   }`}
                 >
                   {winner === 'BLUE' ? 'VICTORY' : 'DEFEAT'}
                 </div>
-                <div className="font-mono-code text-xs text-zinc-300 mt-2">
+                <div className="font-mono-code text-xs text-slate-200 mt-2">
                   {teamName} {blueKills} - {redKills} {opponentName} ({formatClock(seconds)})
                 </div>
                 <button
@@ -1020,10 +1020,10 @@ export function LiveMatchSimulator({
           {/* LIVE COACH SHOTCALL DECK */}
           <div className="space-y-2">
             <div className="flex items-center justify-between font-mono-code text-[10px] uppercase">
-              <span className="text-[#E5B94C] font-bold">
+              <span className="text-[#F5B731] font-bold">
                 Instruksi Coach Live (Gerakkan 5 Pemain di Map)
               </span>
-              <span className="text-zinc-500">
+              <span className="text-slate-400">
                 {callCooldown > 0 ? `Cooldown ${callCooldown}s` : 'Siap Eksekusi'}
               </span>
             </div>
@@ -1038,14 +1038,14 @@ export function LiveMatchSimulator({
                     onClick={() => handleIssueCall(c.id)}
                     className={`text-left px-3 py-2 border transition-colors ${
                       active
-                        ? 'bg-[#E5B94C] text-zinc-950 border-[#E5B94C]'
-                        : 'bg-[#14141A] text-zinc-200 border-zinc-800 hover:border-zinc-500 disabled:opacity-50'
+                        ? 'bg-[#F5B731] text-zinc-950 border-[#F5B731]'
+                        : 'bg-[#14141A] text-slate-100 border-white/10 hover:border-zinc-500 disabled:opacity-50'
                     }`}
                   >
                     <div className="text-xs font-bold">{c.label}</div>
                     <div
                       className={`text-[10px] mt-0.5 line-clamp-1 ${
-                        active ? 'text-zinc-800' : 'text-zinc-500'
+                        active ? 'text-zinc-800' : 'text-slate-400'
                       }`}
                     >
                       {c.desc}
@@ -1058,11 +1058,11 @@ export function LiveMatchSimulator({
         </div>
 
         {/* RIGHT: GOLD GRAPH + LIVE KDA + CASTER FEED */}
-        <div className="lg:col-span-6 flex flex-col divide-y divide-zinc-800">
+        <div className="lg:col-span-6 flex flex-col divide-y divide-white/10">
           {/* Live Gold Differential Broadcast Graph */}
-          <div className="px-4 py-3 bg-[#101014]">
+          <div className="px-4 py-3 bg-[#0B1220]">
             <div className="flex items-center justify-between font-mono-code text-[10px] uppercase mb-2">
-              <span className="text-zinc-400 font-bold">
+              <span className="text-slate-400 font-bold">
                 Grafik Keunggulan Gold ({teamTag} vs {opponentShort})
               </span>
               <span
@@ -1073,7 +1073,7 @@ export function LiveMatchSimulator({
                 {goldDiff >= 0 ? `${teamTag} +${goldDiff}K` : `${opponentShort} +${Math.abs(goldDiff)}K`}
               </span>
             </div>
-            <div className="h-12 w-full bg-[#0B0B0D] border border-zinc-800 px-2 py-1">
+            <div className="h-12 w-full bg-[#080D16] border border-white/10 px-2 py-1">
               <svg
                 viewBox="0 0 240 48"
                 preserveAspectRatio="none"
@@ -1100,11 +1100,11 @@ export function LiveMatchSimulator({
 
           {/* Live 5v5 Roster KDA & Gold */}
           <div>
-            <div className="px-4 py-2 bg-[#0E0E12] border-b border-zinc-800 flex items-center justify-between font-mono-code text-[10px] font-bold uppercase text-zinc-400">
+            <div className="px-4 py-2 bg-[#0A101C] border-b border-white/10 flex items-center justify-between font-mono-code text-[10px] font-bold uppercase text-slate-400">
               <span>Live Roster Telemetry</span>
               <span>K / D / A</span>
             </div>
-            <div className="divide-y divide-zinc-800/70">
+            <div className="divide-y divide-white/10/70">
               {players.map((p) => (
                 <div
                   key={p.role}
@@ -1114,7 +1114,7 @@ export function LiveMatchSimulator({
                     <PlayerAvatar ign={p.ign} orgId={p.orgId} size="xs" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono-code text-[10px] font-bold text-[#E5B94C]">
+                        <span className="font-mono-code text-[10px] font-bold text-[#F5B731]">
                           Lv{p.level}
                         </span>
                         <span className="inline-flex items-center gap-1 font-mono-code text-[10px] text-sky-300">
@@ -1124,12 +1124,12 @@ export function LiveMatchSimulator({
                         <span className="font-bold text-sm text-white truncate">
                           {p.ign}
                         </span>
-                        <span className="text-[11px] text-zinc-500 truncate">
+                        <span className="text-[11px] text-slate-400 truncate">
                           ({p.hero})
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                        <div className="flex-1 max-w-[140px] h-1 bg-zinc-800 overflow-hidden">
+                        <div className="flex-1 max-w-[140px] h-1 bg-slate-800/80 overflow-hidden">
                           <div
                             className="h-full bg-sky-400"
                             style={{
@@ -1137,7 +1137,7 @@ export function LiveMatchSimulator({
                             }}
                           />
                         </div>
-                        <span className="font-mono-code text-[10px] text-zinc-400">
+                        <span className="font-mono-code text-[10px] text-slate-400">
                           {(p.gold / 1000).toFixed(1)}K Gold
                         </span>
                       </div>
@@ -1155,26 +1155,26 @@ export function LiveMatchSimulator({
 
           {/* Live Play-by-Play Caster Feed */}
           <div className="flex-1 flex flex-col min-h-[210px]">
-            <div className="px-4 py-2 bg-[#0E0E12] border-b border-zinc-800 flex items-center justify-between font-mono-code text-[10px] font-bold uppercase text-zinc-400">
+            <div className="px-4 py-2 bg-[#0A101C] border-b border-white/10 flex items-center justify-between font-mono-code text-[10px] font-bold uppercase text-slate-400">
               <span>Live Caster Play-by-Play</span>
-              <span className="inline-flex items-center gap-1 text-zinc-500">
+              <span className="inline-flex items-center gap-1 text-slate-400">
                 <FastForward className="w-3 h-3" aria-hidden="true" />
                 {speed}x
               </span>
             </div>
-            <div className="flex-1 max-h-[250px] overflow-y-auto divide-y divide-zinc-800/60">
+            <div className="flex-1 max-h-[250px] overflow-y-auto divide-y divide-white/10/60">
               {events.map((ev) => (
                 <div
                   key={ev.id}
                   className="px-4 py-2 flex items-start gap-2.5 text-xs"
                 >
-                  <span className="font-mono-code text-[10px] text-zinc-500 shrink-0 mt-0.5">
+                  <span className="font-mono-code text-[10px] text-slate-400 shrink-0 mt-0.5">
                     {ev.minute}
                   </span>
                   <span
                     className={`font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 shrink-0 ${
                       ev.type === 'OBJECTIVE'
-                        ? 'bg-[#E5B94C]/20 text-[#E5B94C]'
+                        ? 'bg-[#F5B731]/20 text-[#F5B731]'
                         : ev.type === 'CALL'
                           ? 'bg-sky-500/20 text-sky-300'
                           : ev.favorable
@@ -1184,7 +1184,7 @@ export function LiveMatchSimulator({
                   >
                     {ev.type}
                   </span>
-                  <span className="text-zinc-300 leading-snug">{ev.text}</span>
+                  <span className="text-slate-200 leading-snug">{ev.text}</span>
                 </div>
               ))}
             </div>

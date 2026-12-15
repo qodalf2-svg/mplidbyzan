@@ -5,18 +5,18 @@
     --font-display: 'Big Shoulders Display', Impact, sans-serif;
     --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-    --surface-canvas: #0b0b0d;
-    --surface-panel: #121216;
-    --surface-elevated: #1a1a20;
-    --hairline: #26262f;
-    --accent-crimson: #e11d48;
-    --accent-gold: #e5b94c;
+    --surface-canvas: #080d16;
+    --surface-card: #0e1523;
+    --surface-elevated: #141e30;
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --accent-mpl: #e11d48;
+    --accent-gold: #f5b731;
   }
 
   body {
     font-family: var(--font-sans);
     background-color: var(--surface-canvas);
-    color: #f4f4f6;
+    color: #f3f6fb;
     overflow-x: hidden;
   }
 
@@ -32,7 +32,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #e5b94c;
+    outline: 2px solid #f5b731;
     outline-offset: 2px;
   }
 }
@@ -45,9 +45,8 @@
   font-family: var(--font-mono);
 }
 
-/* Solid editorial studio surface: no generic grid or glow blobs */
 .mpl-studio-canvas {
-  background-color: #0b0b0d;
+  background-color: #080d16;
 }
 
 @keyframes crispReveal {
@@ -62,11 +61,11 @@
 }
 
 .animate-roll-reveal {
-  animation: crispReveal 0.18s ease-out forwards;
+  animation: crispReveal 0.2s ease-out forwards;
 }
 
 .animate-match-pop {
-  animation: crispReveal 0.14s ease-out forwards;
+  animation: crispReveal 0.16s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -81,11 +80,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0b0d;
+  background: #080d16;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2c2c36;
+  background: #233049;
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #424252;
+  background: #334668;
 }

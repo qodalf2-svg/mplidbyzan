@@ -178,15 +178,15 @@ export function RoomMabarView() {
   if (!room) {
     return (
       <div className="max-w-3xl mx-auto">
-        <section className="bg-[#121216] border border-zinc-800">
-          <div className="px-6 py-5 border-b border-zinc-800 bg-[#0E0E12]">
-            <div className="font-mono-code text-[10px] font-bold uppercase text-[#E5B94C] tracking-wider">
+        <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+          <div className="px-6 py-5 border-b border-white/10 bg-[#0A101C]">
+            <div className="font-mono-code text-[10px] font-bold uppercase text-[#F5B731] tracking-wider">
               Multiplayer Draft Arena
             </div>
             <h1 className="font-display text-4xl font-black text-white uppercase leading-none mt-1">
               Room Mabar MPL ID 16-0
             </h1>
-            <p className="text-xs text-zinc-400 mt-1.5">
+            <p className="text-xs text-slate-400 mt-1.5">
               Semua peserta di room mendapat urutan roll Tim dan Season yang sama persis. Adu strategi racik sinergi di seed identik.
             </p>
           </div>
@@ -202,7 +202,7 @@ export function RoomMabarView() {
               <div className="sm:col-span-2">
                 <label
                   htmlFor="mabar-name"
-                  className="block font-mono-code text-[10px] uppercase text-zinc-400 mb-1.5"
+                  className="block font-mono-code text-[10px] uppercase text-slate-400 mb-1.5"
                 >
                   Nama / IGN Kamu
                 </label>
@@ -213,13 +213,13 @@ export function RoomMabarView() {
                   value={playerName}
                   onChange={(e) => setPlayerName(e.target.value)}
                   placeholder="Masukkan IGN"
-                  className="w-full px-3.5 py-2.5 bg-[#0B0B0D] border border-zinc-700 text-sm text-white placeholder:text-zinc-600 focus:border-[#E11D48] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-[#080D16] border border-white/15 text-sm text-white placeholder:text-zinc-600 focus:border-[#E11D48] focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor="mabar-tag"
-                  className="block font-mono-code text-[10px] uppercase text-zinc-400 mb-1.5"
+                  className="block font-mono-code text-[10px] uppercase text-slate-400 mb-1.5"
                 >
                   Tag Tim
                 </label>
@@ -230,13 +230,13 @@ export function RoomMabarView() {
                   value={teamTag}
                   onChange={(e) => setTeamTag(e.target.value.toUpperCase())}
                   placeholder="MPL"
-                  className="w-full px-3.5 py-2.5 bg-[#0B0B0D] border border-zinc-700 text-sm font-mono-code font-bold uppercase text-white focus:border-[#E11D48] focus:outline-none"
+                  className="w-full px-3.5 py-2.5 bg-[#080D16] border border-white/15 text-sm font-mono-code font-bold uppercase text-white focus:border-[#E11D48] focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 border-t border-zinc-800 divide-y md:divide-y-0 md:divide-x divide-zinc-800 bg-[#0E0E12]">
+          <div className="grid grid-cols-1 md:grid-cols-2 border-t border-white/10 divide-y md:divide-y-0 md:divide-x divide-white/10 bg-[#0A101C]">
             <div className="p-6 space-y-4">
               <h2 className="font-display text-2xl font-black text-white uppercase">
                 Buat Room Baru
@@ -244,7 +244,7 @@ export function RoomMabarView() {
               <div>
                 <label
                   htmlFor="mabar-era"
-                  className="block font-mono-code text-[10px] uppercase text-zinc-400 mb-1.5"
+                  className="block font-mono-code text-[10px] uppercase text-slate-400 mb-1.5"
                 >
                   Pool Era MPL ID
                 </label>
@@ -252,7 +252,7 @@ export function RoomMabarView() {
                   id="mabar-era"
                   value={era}
                   onChange={(e) => setEra(e.target.value as EraId)}
-                  className="w-full px-3 py-2.5 bg-[#0B0B0D] border border-zinc-700 text-xs font-semibold text-white focus:border-[#E11D48] focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-[#080D16] border border-white/15 text-xs font-semibold text-white focus:border-[#E11D48] focus:outline-none"
                 >
                   <option value="all">All-Time (Season 1-18)</option>
                   <option value="classic">Classic Era (Season 1-6)</option>
@@ -277,7 +277,7 @@ export function RoomMabarView() {
               <div>
                 <label
                   htmlFor="mabar-code"
-                  className="block font-mono-code text-[10px] uppercase text-zinc-400 mb-1.5"
+                  className="block font-mono-code text-[10px] uppercase text-slate-400 mb-1.5"
                 >
                   Kode Room (6 Karakter)
                 </label>
@@ -288,14 +288,14 @@ export function RoomMabarView() {
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder="Kode room"
-                  className="w-full px-3 py-2.5 bg-[#0B0B0D] border border-zinc-700 text-xs font-mono-code font-bold uppercase text-white placeholder:text-zinc-600 focus:border-[#E5B94C] focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-[#080D16] border border-white/15 text-xs font-mono-code font-bold uppercase text-white placeholder:text-zinc-600 focus:border-[#F5B731] focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleJoin}
-                className="w-full py-2.5 bg-[#E5B94C] hover:bg-[#d4a738] text-zinc-950 text-xs font-bold uppercase tracking-wide transition-colors disabled:opacity-50"
+                className="w-full py-2.5 bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 text-xs font-bold uppercase tracking-wide transition-colors disabled:opacity-50"
               >
                 {loading ? 'Masuk Room...' : 'Gabung Sekarang'}
               </button>
@@ -336,19 +336,19 @@ export function RoomMabarView() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <section className="bg-[#121216] border border-zinc-800 px-5 py-5 flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-[#0E1523] border border-white/10 px-5 py-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="font-mono-code text-[10px] font-bold uppercase text-zinc-400">
+          <div className="font-mono-code text-[10px] font-bold uppercase text-slate-400">
             Room Mabar / Pool {room.era.toUpperCase()}
           </div>
           <div className="flex items-center gap-3 mt-1.5">
-            <h1 className="font-mono-code text-4xl font-black text-[#E5B94C] tracking-widest leading-none">
+            <h1 className="font-mono-code text-4xl font-black text-[#F5B731] tracking-widest leading-none">
               {room.code}
             </h1>
             <button
               type="button"
               onClick={copyCode}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-transparent hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-transparent hover:bg-slate-800/80 border border-white/15 text-xs font-bold text-slate-100"
             >
               {copiedCode ? (
                 <>
@@ -377,7 +377,7 @@ export function RoomMabarView() {
             </button>
           )}
           {room.status === 'lobby' && !isHost && (
-            <span className="px-4 py-2.5 bg-[#0E0E12] border border-zinc-800 text-xs text-zinc-300">
+            <span className="px-4 py-2.5 bg-[#0A101C] border border-white/10 text-xs text-slate-200">
               Menunggu Host ({room.hostName}) memulai draft...
             </span>
           )}
@@ -385,7 +385,7 @@ export function RoomMabarView() {
             <button
               type="button"
               onClick={() => setViewingScoreboard(false)}
-              className="px-4 py-2.5 bg-transparent hover:bg-zinc-800 text-xs font-bold text-zinc-200 border border-zinc-700"
+              className="px-4 py-2.5 bg-transparent hover:bg-slate-800/80 text-xs font-bold text-slate-100 border border-white/15"
             >
               Lihat Simulasiku
             </button>
@@ -397,26 +397,26 @@ export function RoomMabarView() {
               setPlayerId(null);
               setMySim(null);
             }}
-            className="px-4 py-2.5 text-xs font-semibold text-zinc-400 hover:text-white border border-zinc-800"
+            className="px-4 py-2.5 text-xs font-semibold text-slate-400 hover:text-white border border-white/10"
           >
             Keluar
           </button>
         </div>
       </section>
 
-      <section className="bg-[#121216] border border-zinc-800">
-        <div className="flex items-center justify-between px-5 py-3 bg-[#0E0E12] border-b border-zinc-800">
+      <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3 bg-[#0A101C] border-b border-white/10">
           <h2 className="font-display text-2xl font-black text-white uppercase">
             {room.status === 'lobby'
               ? `Peserta Lobby (${room.players.length})`
               : `Klasemen Room (${room.players.filter((p) => p.submitted).length}/${room.players.length} Selesai)`}
           </h2>
-          <span className="font-mono-code text-[10px] text-zinc-500">
+          <span className="font-mono-code text-[10px] text-slate-400">
             Sinkronisasi tiap 2.5 detik
           </span>
         </div>
 
-        <div className="divide-y divide-zinc-800/80">
+        <div className="divide-y divide-white/[0.07]">
           {sortedRoomPlayers.map((p, idx) => (
             <div key={p.id} className="px-5 py-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -424,8 +424,8 @@ export function RoomMabarView() {
                   <span
                     className={`font-display text-3xl font-black w-8 text-center tabular-nums leading-none ${
                       idx === 0 && p.submitted
-                        ? 'text-[#E5B94C]'
-                        : 'text-zinc-500'
+                        ? 'text-[#F5B731]'
+                        : 'text-slate-400'
                     }`}
                   >
                     #{idx + 1}
@@ -435,7 +435,7 @@ export function RoomMabarView() {
                       <span className="font-bold text-sm text-white">
                         {p.name}
                       </span>
-                      <span className="font-mono-code text-[10px] font-bold text-zinc-400">
+                      <span className="font-mono-code text-[10px] font-bold text-slate-400">
                         [{p.teamTag}]
                       </span>
                       {p.id === playerId && (
@@ -444,7 +444,7 @@ export function RoomMabarView() {
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-zinc-500">
+                    <div className="text-[11px] text-slate-400">
                       {p.submitted
                         ? `Final Rating: ${p.finalRating?.toFixed(1)}`
                         : room.status === 'lobby'
@@ -458,7 +458,7 @@ export function RoomMabarView() {
                   <div className="text-right">
                     <div
                       className={`font-display text-4xl font-black leading-none tabular-nums ${
-                        p.wins === 16 ? 'text-[#E5B94C]' : 'text-white'
+                        p.wins === 16 ? 'text-[#F5B731]' : 'text-white'
                       }`}
                     >
                       {p.wins}-{p.losses}
@@ -468,7 +468,7 @@ export function RoomMabarView() {
                     </div>
                   </div>
                 ) : (
-                  <span className="font-mono-code text-[10px] uppercase text-zinc-500">
+                  <span className="font-mono-code text-[10px] uppercase text-slate-400">
                     {room.status === 'lobby' ? 'Menunggu' : 'Drafting'}
                   </span>
                 )}
@@ -479,15 +479,15 @@ export function RoomMabarView() {
                   {p.roster.map((slot) => (
                     <div
                       key={slot.role}
-                      className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 bg-[#0E0E12] border border-zinc-800 text-[11px]"
+                      className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 bg-[#0A101C] border border-white/10 text-[11px]"
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <TeamBadge orgId={slot.orgId} size="xs" />
-                        <span className="font-semibold text-zinc-200 truncate">
+                        <span className="font-semibold text-slate-100 truncate">
                           {slot.ign}
                         </span>
                       </div>
-                      <span className="font-mono-code text-zinc-500 shrink-0">
+                      <span className="font-mono-code text-slate-400 shrink-0">
                         S{slot.season}
                       </span>
                     </div>

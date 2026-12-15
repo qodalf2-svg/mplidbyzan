@@ -32,15 +32,15 @@ export function LeaderboardView({
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <section className="bg-[#121216] border border-zinc-800 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-[#0E1523] border border-white/10 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="font-mono-code text-[10px] font-bold uppercase text-[#E5B94C] tracking-wider">
+          <div className="font-mono-code text-[10px] font-bold uppercase text-[#F5B731] tracking-wider">
             Hall of Fame MPL ID 16-0
           </div>
           <h1 className="font-display text-4xl font-black text-white uppercase leading-none mt-1">
             Papan Klasemen Pemain
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             Peringkat berdasarkan Match Wins, Game Diff, dan Rating akhir.
             {source === 'local' ? ' (Penyimpanan Lokal)' : ''}
           </p>
@@ -53,7 +53,7 @@ export function LeaderboardView({
             className={`px-3.5 py-2 text-xs font-bold uppercase tracking-wide border transition-colors ${
               tab === 'solo'
                 ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
-                : 'bg-transparent text-zinc-400 border-zinc-700 hover:text-white'
+                : 'bg-transparent text-slate-400 border-white/15 hover:text-white'
             }`}
           >
             All-Time Solo
@@ -63,8 +63,8 @@ export function LeaderboardView({
             onClick={() => setTab('daily')}
             className={`px-3.5 py-2 text-xs font-bold uppercase tracking-wide border transition-colors ${
               tab === 'daily'
-                ? 'bg-[#E5B94C] text-zinc-950 border-[#E5B94C]'
-                : 'bg-transparent text-zinc-400 border-zinc-700 hover:text-white'
+                ? 'bg-[#F5B731] text-zinc-950 border-[#F5B731]'
+                : 'bg-transparent text-slate-400 border-white/15 hover:text-white'
             }`}
           >
             Daily ({dateKey})
@@ -73,7 +73,7 @@ export function LeaderboardView({
             type="button"
             onClick={load}
             aria-label="Muat ulang klasemen"
-            className="p-2 bg-transparent text-zinc-400 border border-zinc-700 hover:text-white"
+            className="p-2 bg-transparent text-slate-400 border border-white/15 hover:text-white"
           >
             <RefreshCw
               className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`}
@@ -83,9 +83,9 @@ export function LeaderboardView({
         </div>
       </section>
 
-      <section className="bg-[#121216] border border-zinc-800">
+      <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-xs text-zinc-500">
+          <div className="p-10 text-center text-xs text-slate-400">
             Memuat data klasemen...
           </div>
         ) : entries.length === 0 ? (
@@ -93,7 +93,7 @@ export function LeaderboardView({
             <h2 className="font-display text-3xl font-black text-white uppercase">
               Belum Ada Rekor Tersimpan
             </h2>
-            <p className="text-xs text-zinc-400 max-w-sm mx-auto">
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">
               Selesaikan simulasi Regular Season 16 match lalu simpan skor skuadmu ke papan klasemen ini.
             </p>
             <button
@@ -105,7 +105,7 @@ export function LeaderboardView({
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-zinc-800/80">
+          <div className="divide-y divide-white/[0.07]">
             {entries.map((entry, idx) => (
               <div key={entry.id} className="px-5 py-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -113,10 +113,10 @@ export function LeaderboardView({
                     <span
                       className={`font-display text-3xl font-black w-8 text-center tabular-nums leading-none ${
                         idx === 0
-                          ? 'text-[#E5B94C]'
+                          ? 'text-[#F5B731]'
                           : idx <= 2
-                            ? 'text-zinc-200'
-                            : 'text-zinc-500'
+                            ? 'text-slate-100'
+                            : 'text-slate-400'
                       }`}
                     >
                       #{idx + 1}
@@ -126,16 +126,16 @@ export function LeaderboardView({
                         <span className="font-bold text-sm text-white">
                           {entry.playerName}
                         </span>
-                        <span className="font-mono-code text-[10px] font-bold text-zinc-400">
+                        <span className="font-mono-code text-[10px] font-bold text-slate-400">
                           [{entry.teamTag}]
                         </span>
                         {entry.wins === 16 && (
-                          <span className="px-1.5 py-0.5 bg-[#E5B94C]/15 text-[#E5B94C] font-mono-code text-[10px] font-bold border border-[#E5B94C]/35">
+                          <span className="px-1.5 py-0.5 bg-[#F5B731]/15 text-[#F5B731] font-mono-code text-[10px] font-bold border border-[#F5B731]/35">
                             16-0 IMMORTAL
                           </span>
                         )}
                       </div>
-                      <div className="font-mono-code text-[11px] text-zinc-500 mt-0.5">
+                      <div className="font-mono-code text-[11px] text-slate-400 mt-0.5">
                         Rating {entry.finalRating.toFixed(1)} / Pool{' '}
                         {entry.era.toUpperCase()}
                       </div>
@@ -145,7 +145,7 @@ export function LeaderboardView({
                   <div className="text-right">
                     <div
                       className={`font-display text-4xl font-black leading-none tabular-nums ${
-                        entry.wins === 16 ? 'text-[#E5B94C]' : 'text-white'
+                        entry.wins === 16 ? 'text-[#F5B731]' : 'text-white'
                       }`}
                     >
                       {entry.wins}-{entry.losses}
@@ -165,14 +165,14 @@ export function LeaderboardView({
                     {entry.roster.map((r) => (
                       <span
                         key={`${entry.id}-${r.role}`}
-                        className="inline-flex items-center gap-1.5 px-2 py-1 bg-[#0E0E12] border border-zinc-800 text-[11px]"
+                        className="inline-flex items-center gap-1.5 px-2 py-1 bg-[#0A101C] border border-white/10 text-[11px]"
                       >
-                        <span className="font-mono-code text-[10px] text-zinc-500">
+                        <span className="font-mono-code text-[10px] text-slate-400">
                           {r.role}
                         </span>
                         <TeamBadge orgId={r.orgId} size="xs" />
-                        <span className="font-semibold text-zinc-200">{r.ign}</span>
-                        <span className="font-mono-code text-[10px] text-zinc-500">
+                        <span className="font-semibold text-slate-100">{r.ign}</span>
+                        <span className="font-mono-code text-[10px] text-slate-400">
                           S{r.season}
                         </span>
                       </span>

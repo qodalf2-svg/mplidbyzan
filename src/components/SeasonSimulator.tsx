@@ -191,9 +191,9 @@ export function SeasonSimulator({
   return (
     <div className="space-y-6">
       {/* HERO BROADCAST SCOREBOARD */}
-      <section className="bg-[#121216] border border-zinc-800">
+      <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
         {/* Top Ticker Bar */}
-        <div className="px-5 py-2.5 border-b border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-2.5 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 font-mono-code text-[11px]">
             <span className="font-bold uppercase tracking-wider text-white">
               {isFinished
@@ -201,13 +201,13 @@ export function SeasonSimulator({
                 : `WEEK ${Math.min(8, Math.floor(revealedCount / 2) + 1)} / LIVE SIM`}
             </span>
             <span className="text-zinc-600">/</span>
-            <span className="font-bold uppercase text-zinc-400">
+            <span className="font-bold uppercase text-slate-400">
               {diffCfg.label}
             </span>
             {stillUndefeated && (
               <>
                 <span className="text-zinc-600">/</span>
-                <span className="font-bold uppercase text-[#E5B94C]">
+                <span className="font-bold uppercase text-[#F5B731]">
                   UNDEFEATED
                 </span>
               </>
@@ -222,7 +222,7 @@ export function SeasonSimulator({
                   Math.min(result.matches.length - 1, Math.max(0, revealedCount - 1)),
                 )
               }
-              className="px-3 py-1 bg-[#E5B94C] hover:bg-[#d4a738] text-zinc-950 font-mono-code text-[11px] font-bold"
+              className="px-3 py-1 bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 font-mono-code text-[11px] font-bold"
             >
               Live 2D Match
             </button>
@@ -234,7 +234,7 @@ export function SeasonSimulator({
                   className={`px-2.5 py-1 font-mono-code text-[11px] font-bold border ${
                     speedMs === 340
                       ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
-                      : 'bg-transparent text-zinc-400 border-zinc-700 hover:text-white'
+                      : 'bg-transparent text-slate-400 border-white/15 hover:text-white'
                   }`}
                 >
                   1x
@@ -245,7 +245,7 @@ export function SeasonSimulator({
                   className={`px-2.5 py-1 font-mono-code text-[11px] font-bold border ${
                     speedMs === 130
                       ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
-                      : 'bg-transparent text-zinc-400 border-zinc-700 hover:text-white'
+                      : 'bg-transparent text-slate-400 border-white/15 hover:text-white'
                   }`}
                 >
                   2x
@@ -265,7 +265,7 @@ export function SeasonSimulator({
         {/* Main Team & W-L Scoreboard Row */}
         <div className="px-5 py-5 flex flex-wrap items-center justify-between gap-6">
           <div>
-            <div className="font-mono-code text-xs font-bold text-zinc-500">
+            <div className="font-mono-code text-xs font-bold text-slate-400">
               [{teamTag}] / RATING {evaluation.finalRating.toFixed(1)}
             </div>
             <h1 className="font-display text-5xl sm:text-6xl font-black tracking-wide text-white leading-none uppercase mt-1">
@@ -275,13 +275,13 @@ export function SeasonSimulator({
 
           <div className="flex items-center gap-6 sm:gap-8">
             <div className="text-right">
-              <div className="font-mono-code text-[10px] uppercase text-zinc-500">
+              <div className="font-mono-code text-[10px] uppercase text-slate-400">
                 Match W-L
               </div>
               <div
                 className={`font-display text-6xl font-black leading-none tabular-nums ${
                   liveLosses === 0 && revealedCount > 0
-                    ? 'text-[#E5B94C]'
+                    ? 'text-[#F5B731]'
                     : 'text-white'
                 }`}
               >
@@ -291,10 +291,10 @@ export function SeasonSimulator({
               </div>
             </div>
 
-            <div className="h-12 w-px bg-zinc-800" />
+            <div className="h-12 w-px bg-slate-800/80" />
 
             <div className="text-right">
-              <div className="font-mono-code text-[10px] uppercase text-zinc-500">
+              <div className="font-mono-code text-[10px] uppercase text-slate-400">
                 Game Diff
               </div>
               <div
@@ -304,19 +304,19 @@ export function SeasonSimulator({
               >
                 {liveDiff >= 0 ? `+${liveDiff}` : liveDiff}
               </div>
-              <div className="font-mono-code text-[11px] text-zinc-500 mt-1">
+              <div className="font-mono-code text-[11px] text-slate-400 mt-1">
                 {liveGameWins}W-{liveGameLosses}L
               </div>
             </div>
 
             {isFinished && (
               <>
-                <div className="h-12 w-px bg-zinc-800" />
+                <div className="h-12 w-px bg-slate-800/80" />
                 <div className="text-right">
-                  <div className="font-mono-code text-[10px] uppercase text-zinc-500">
+                  <div className="font-mono-code text-[10px] uppercase text-slate-400">
                     Rank
                   </div>
-                  <div className="font-display text-5xl font-black leading-none text-[#E5B94C] tabular-nums">
+                  <div className="font-display text-5xl font-black leading-none text-[#F5B731] tabular-nums">
                     #{result.userRank}
                   </div>
                 </div>
@@ -326,7 +326,7 @@ export function SeasonSimulator({
         </div>
 
         {/* 16-Match Result Strip */}
-        <div className="px-5 py-3 border-t border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-4">
+        <div className="px-5 py-3 border-t border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-4">
           <div className="grid grid-cols-8 sm:grid-cols-16 gap-1 flex-1 max-w-2xl">
             {result.matches.map((m, idx) => {
               const shown = idx < revealedCount;
@@ -340,7 +340,7 @@ export function SeasonSimulator({
                   }
                   className={`h-7 flex items-center justify-center font-mono-code text-[11px] font-bold border ${
                     !shown
-                      ? 'bg-[#121216] border-zinc-800 text-zinc-600'
+                      ? 'bg-[#0E1523] border-white/10 text-zinc-600'
                       : m.won
                         ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
                         : 'bg-[#E11D48]/20 border-[#E11D48]/50 text-rose-300'
@@ -355,13 +355,13 @@ export function SeasonSimulator({
           {liveFanHype !== null && (
             <div className="flex items-center gap-3 min-w-[230px]">
               <div className="text-right">
-                <div className="font-mono-code text-[10px] uppercase text-zinc-500">
+                <div className="font-mono-code text-[10px] uppercase text-slate-400">
                   Fan Hype
                 </div>
                 <div
                   className={`font-mono-code text-sm font-bold leading-none ${
                     liveFanHype >= 80
-                      ? 'text-[#E5B94C]'
+                      ? 'text-[#F5B731]'
                       : liveFanHype <= 35
                         ? 'text-rose-400'
                         : 'text-zinc-100'
@@ -371,11 +371,11 @@ export function SeasonSimulator({
                 </div>
               </div>
               <div className="flex-1">
-                <div className="h-2 bg-zinc-800 overflow-hidden">
+                <div className="h-2 bg-slate-800/80 overflow-hidden">
                   <div
                     className={`h-full transition-all duration-300 ${
                       liveFanHype >= 80
-                        ? 'bg-[#E5B94C]'
+                        ? 'bg-[#F5B731]'
                         : liveFanHype <= 35
                           ? 'bg-[#E11D48]'
                           : 'bg-zinc-200'
@@ -383,7 +383,7 @@ export function SeasonSimulator({
                     style={{ width: `${liveFanHype}%` }}
                   />
                 </div>
-                <div className="font-mono-code text-[9px] text-zinc-500 mt-1">
+                <div className="font-mono-code text-[9px] text-slate-400 mt-1">
                   {liveFanHype >= 80
                     ? 'Arena Buff +1.2'
                     : liveFanHype <= 35
@@ -414,14 +414,14 @@ export function SeasonSimulator({
 
       {/* POST-SEASON EDITORIAL BROADCAST REPORT */}
       {isFinished && (
-        <section className="bg-[#121216] border border-zinc-800 animate-roll-reveal">
+        <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden animate-roll-reveal">
           {/* Verdict & Season MVP */}
-          <div className="px-5 py-5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+          <div className="px-5 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div
                 className={`font-mono-code text-[11px] font-bold uppercase tracking-wider ${
                   result.verdict.tier === 'IMMORTAL'
-                    ? 'text-[#E5B94C]'
+                    ? 'text-[#F5B731]'
                     : result.verdict.tier === 'UPPER_BRACKET' ||
                         result.verdict.tier === 'PLAYOFFS'
                       ? 'text-emerald-400'
@@ -433,12 +433,12 @@ export function SeasonSimulator({
               <h2 className="font-display text-4xl sm:text-5xl font-black tracking-wide text-white leading-none uppercase mt-1">
                 {result.verdict.title}
               </h2>
-              <p className="text-sm text-zinc-400 mt-1.5">
+              <p className="text-sm text-slate-400 mt-1.5">
                 {result.verdict.subtitle}
               </p>
             </div>
 
-            <div className="flex items-center gap-3.5 pl-4 border-l border-zinc-800">
+            <div className="flex items-center gap-3.5 pl-4 border-l border-white/10">
               <PlayerAvatar
                 ign={result.seasonMvp.ign}
                 orgId={lineup[result.seasonMvp.role].player.orgId}
@@ -446,13 +446,13 @@ export function SeasonSimulator({
                 showOrgCorner
               />
               <div>
-                <div className="font-mono-code text-[10px] font-bold uppercase text-[#E5B94C]">
+                <div className="font-mono-code text-[10px] font-bold uppercase text-[#F5B731]">
                   Team Season MVP
                 </div>
                 <div className="font-display text-3xl font-black text-white leading-none uppercase mt-0.5">
                   {result.seasonMvp.ign}
                 </div>
-                <div className="font-mono-code text-[11px] text-zinc-400 mt-0.5">
+                <div className="font-mono-code text-[11px] text-slate-400 mt-0.5">
                   {result.seasonMvp.role} / {result.seasonMvp.mvpCount}x MVP
                 </div>
               </div>
@@ -460,7 +460,7 @@ export function SeasonSimulator({
           </div>
 
           {/* Starting 5 Broadcast Portrait Strip */}
-          <div className="p-5 border-b border-zinc-800 bg-[#0E0E12]">
+          <div className="p-5 border-b border-white/10 bg-[#0A101C]">
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {ROLES.map((role) => {
                 const s = lineup[role];
@@ -482,16 +482,16 @@ export function SeasonSimulator({
 
           {/* Hardcore Manager Dossier (Flat Editorial Rows, No Nested Pink Cards) */}
           {result.hardcoreReport && (
-            <div className="border-b border-zinc-800">
+            <div className="border-b border-white/10">
               <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="font-mono-code text-[10px] font-bold uppercase text-zinc-500">
+                  <div className="font-mono-code text-[10px] font-bold uppercase text-slate-400">
                     Evaluasi Manajemen (Mode Sulit)
                   </div>
                   <div
                     className={`font-display text-3xl font-black tracking-wide uppercase leading-none mt-1 ${
                       result.hardcoreReport.managerStatus === 'EXTENDED_LEGEND'
-                        ? 'text-[#E5B94C]'
+                        ? 'text-[#F5B731]'
                         : result.hardcoreReport.managerStatus === 'SAFE'
                           ? 'text-emerald-400'
                           : 'text-rose-400'
@@ -499,7 +499,7 @@ export function SeasonSimulator({
                   >
                     {result.hardcoreReport.managerStatusLabel}
                   </div>
-                  <p className="text-xs text-zinc-400 mt-1">
+                  <p className="text-xs text-slate-400 mt-1">
                     {result.hardcoreReport.managerComment}
                     {result.hardcoreReport.bootcampBonus > 0 && (
                       <span className="text-emerald-400">
@@ -513,7 +513,7 @@ export function SeasonSimulator({
 
                 <div className="flex items-center gap-5 font-mono-code text-xs">
                   <div>
-                    <div className="text-[10px] uppercase text-zinc-500">
+                    <div className="text-[10px] uppercase text-slate-400">
                       Budget
                     </div>
                     <div className="font-bold text-zinc-100 mt-0.5">
@@ -521,18 +521,18 @@ export function SeasonSimulator({
                       {formatBudget(result.hardcoreReport.budgetLimit)}
                     </div>
                   </div>
-                  <div className="h-8 w-px bg-zinc-800" />
+                  <div className="h-8 w-px bg-slate-800/80" />
                   <div>
-                    <div className="text-[10px] uppercase text-zinc-500">
+                    <div className="text-[10px] uppercase text-slate-400">
                       Fan Hype
                     </div>
                     <div className="font-bold text-zinc-100 mt-0.5">
                       {result.hardcoreReport.finalFanHype}%
                     </div>
                   </div>
-                  <div className="h-8 w-px bg-zinc-800" />
+                  <div className="h-8 w-px bg-slate-800/80" />
                   <div>
-                    <div className="text-[10px] uppercase text-zinc-500">
+                    <div className="text-[10px] uppercase text-slate-400">
                       Mandat
                     </div>
                     <div className="font-bold text-zinc-100 mt-0.5">
@@ -543,7 +543,7 @@ export function SeasonSimulator({
               </div>
 
               {/* 3 Mandates Ledger */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-zinc-800 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800 bg-[#0E0E12]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-[#0A101C]">
                 {result.hardcoreReport.mandates.map((m) => (
                   <div key={m.id} className="px-5 py-3">
                     <div className="flex items-center justify-between gap-2">
@@ -558,7 +558,7 @@ export function SeasonSimulator({
                         {m.met ? 'TERCAPAI' : 'GAGAL'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500 mt-1">
+                    <p className="text-[11px] text-slate-400 mt-1">
                       {m.description}
                     </p>
                   </div>
@@ -568,12 +568,12 @@ export function SeasonSimulator({
           )}
 
           {/* Action Row */}
-          <div className="px-5 py-3.5 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 py-3.5 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyShare}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-transparent hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-bold uppercase tracking-wide transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-transparent hover:bg-slate-800/80 text-slate-100 border border-white/15 text-xs font-bold uppercase tracking-wide transition-colors"
               >
                 {copied ? (
                   <>
@@ -598,7 +598,7 @@ export function SeasonSimulator({
                     placeholder="Nama untuk klasemen"
                     aria-label="Nama untuk klasemen"
                     disabled={savedState === 'saved'}
-                    className="w-44 px-3 py-2.5 bg-[#0B0B0D] border border-zinc-700 text-xs text-white placeholder:text-zinc-500 focus:border-[#E5B94C] focus:outline-none"
+                    className="w-44 px-3 py-2.5 bg-[#080D16] border border-white/15 text-xs text-white placeholder:text-slate-400 focus:border-[#F5B731] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -607,7 +607,7 @@ export function SeasonSimulator({
                     className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wide transition-colors ${
                       savedState === 'saved'
                         ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
-                        : 'bg-[#E5B94C] hover:bg-[#d4a738] text-zinc-950'
+                        : 'bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950'
                     }`}
                   >
                     {savedState === 'saved' ? 'Tersimpan' : 'Simpan Skor'}
@@ -616,7 +616,7 @@ export function SeasonSimulator({
                     <button
                       type="button"
                       onClick={onGoLeaderboard}
-                      className="px-3 py-2.5 text-xs font-bold text-zinc-300 hover:text-white border border-zinc-700"
+                      className="px-3 py-2.5 text-xs font-bold text-slate-200 hover:text-white border border-white/15"
                     >
                       Klasemen
                     </button>
@@ -630,7 +630,7 @@ export function SeasonSimulator({
                 <button
                   type="button"
                   onClick={handleStartPlayoffs}
-                  className="px-5 py-2.5 bg-[#E5B94C] hover:bg-[#d4a738] text-zinc-950 text-xs font-extrabold uppercase tracking-wide transition-colors"
+                  className="px-5 py-2.5 bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 text-xs font-extrabold uppercase tracking-wide transition-colors"
                 >
                   Lanjut MPL ID Playoffs (Bo5/Bo7)
                 </button>
@@ -666,10 +666,10 @@ export function SeasonSimulator({
       )}
 
       {isFinished && postStage === 'INTL_HUB' && playoffRes && (
-        <section className="bg-[#121216] border border-zinc-800 animate-roll-reveal">
-          <div className="px-5 py-4 border-b border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
+        <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden animate-roll-reveal">
+          <div className="px-5 py-4 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-mono-code text-[10px] font-bold uppercase text-[#E5B94C]">
+              <div className="font-mono-code text-[10px] font-bold uppercase text-[#F5B731]">
                 Kalender Internasional MLBB (5 Turnamen)
               </div>
               <h2 className="font-display text-3xl sm:text-4xl font-black text-white uppercase leading-none mt-1">
@@ -679,12 +679,12 @@ export function SeasonSimulator({
             <button
               type="button"
               onClick={() => setPostStage('PLAYOFFS')}
-              className="px-3.5 py-2 text-xs font-bold text-zinc-300 border border-zinc-700 hover:text-white"
+              className="px-3.5 py-2 text-xs font-bold text-slate-200 border border-white/15 hover:text-white"
             >
               Kembali ke Playoffs
             </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-5 bg-zinc-800 gap-px">
+          <div className="grid grid-cols-1 md:grid-cols-5 bg-slate-800/80 gap-px">
             {INTERNATIONAL_TOURNAMENTS.map((tour) => {
               const unlocked = playoffRes.mplRankValue <= tour.minMplRank;
               const done = intlResults[tour.id];
@@ -692,12 +692,12 @@ export function SeasonSimulator({
                 <div
                   key={tour.id}
                   className={`p-4 flex flex-col justify-between gap-4 ${
-                    unlocked ? 'bg-[#121216]' : 'bg-[#0E0E12] opacity-55'
+                    unlocked ? 'bg-[#0E1523]' : 'bg-[#0A101C] opacity-55'
                   }`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="w-11 h-11 p-1 bg-[#18181F] border border-zinc-800 flex items-center justify-center">
+                      <div className="w-11 h-11 p-1 bg-[#141E30] border border-white/10 flex items-center justify-center">
                         <img
                           src={tour.logo}
                           alt={tour.name}
@@ -706,7 +706,7 @@ export function SeasonSimulator({
                           className="w-full h-full object-contain"
                         />
                       </div>
-                      <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-zinc-700 text-zinc-300">
+                      <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-white/15 text-slate-200">
                         {tour.tier}
                       </span>
                     </div>
@@ -714,10 +714,10 @@ export function SeasonSimulator({
                       <div className="font-display text-2xl font-black text-white uppercase leading-none">
                         {tour.shortName}
                       </div>
-                      <div className="text-[11px] text-zinc-400 mt-1">
+                      <div className="text-[11px] text-slate-400 mt-1">
                         {tour.name}
                       </div>
-                      <div className="font-mono-code text-[10px] text-zinc-500 mt-1">
+                      <div className="font-mono-code text-[10px] text-slate-400 mt-1">
                         {tour.venue}
                       </div>
                     </div>
@@ -730,8 +730,8 @@ export function SeasonSimulator({
                         onClick={() => setPostStage(tour.id)}
                         className={`w-full py-2 text-[11px] font-mono-code font-bold uppercase border ${
                           done.placement === 'CHAMPION'
-                            ? 'bg-[#E5B94C]/18 text-[#E5B94C] border-[#E5B94C]/45'
-                            : 'bg-zinc-800 text-zinc-200 border-zinc-700'
+                            ? 'bg-[#F5B731]/18 text-[#F5B731] border-[#F5B731]/45'
+                            : 'bg-slate-800/80 text-slate-100 border-white/15'
                         }`}
                       >
                         {done.placement === 'CHAMPION'
@@ -747,7 +747,7 @@ export function SeasonSimulator({
                         Mainkan {tour.shortName}
                       </button>
                     ) : (
-                      <div className="font-mono-code text-[10px] text-zinc-500">
+                      <div className="font-mono-code text-[10px] text-slate-400">
                         Syarat: {tour.qualifyNote}
                       </div>
                     )}
@@ -782,19 +782,19 @@ export function SeasonSimulator({
       {/* MATCH LEDGER + OFFICIAL STANDINGS TABLE */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Match Ledger */}
-        <section className="lg:col-span-7 bg-[#121216] border border-zinc-800">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#0E0E12] border-b border-zinc-800">
+        <section className="lg:col-span-7 bg-[#0E1523] border border-white/10">
+          <div className="flex items-center justify-between px-4 py-3 bg-[#0A101C] border-b border-white/10">
             <h3 className="font-display text-2xl font-black tracking-wide text-white uppercase">
               Hasil Pertandingan (Week 1-8)
             </h3>
-            <span className="font-mono-code text-xs text-zinc-400">
+            <span className="font-mono-code text-xs text-slate-400">
               {revealedCount} / 16
             </span>
           </div>
 
-          <div className="divide-y divide-zinc-800/80 max-h-[540px] overflow-y-auto">
+          <div className="divide-y divide-white/[0.07] max-h-[540px] overflow-y-auto">
             {revealedMatches.length === 0 ? (
-              <div className="p-8 text-center text-xs text-zinc-500">
+              <div className="p-8 text-center text-xs text-slate-400">
                 Memulai pekan pembuka Regular Season MPL ID...
               </div>
             ) : (
@@ -805,7 +805,7 @@ export function SeasonSimulator({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono-code text-[11px] text-zinc-500">
+                      <span className="font-mono-code text-[11px] text-slate-400">
                         W{m.week}.M{m.matchNumber}
                       </span>
                       <span
@@ -819,16 +819,16 @@ export function SeasonSimulator({
                       <TeamBadge orgId={m.opponent.orgId} size="xs" />
                       <span className="text-sm font-bold text-white">
                         {m.opponent.teamName}{' '}
-                        <span className="font-mono-code text-xs text-zinc-500">
+                        <span className="font-mono-code text-xs text-slate-400">
                           S{m.opponent.season}
                         </span>
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                       {m.keyMoment}
                     </p>
                     {m.weekEvent && (
-                      <p className="mt-1.5 pl-2.5 border-l-2 border-[#E5B94C] text-[11px] text-amber-200/90">
+                      <p className="mt-1.5 pl-2.5 border-l-2 border-[#F5B731] text-[11px] text-amber-200/90">
                         {m.weekEvent}
                       </p>
                     )}
@@ -842,7 +842,7 @@ export function SeasonSimulator({
                     >
                       {m.userGames}-{m.oppGames}
                     </div>
-                    <div className="font-mono-code text-[10px] text-zinc-500 mt-0.5">
+                    <div className="font-mono-code text-[10px] text-slate-400 mt-0.5">
                       MVP {m.mvpIgn}
                     </div>
                     {m.fanHypeDelta !== undefined && (
@@ -862,12 +862,12 @@ export function SeasonSimulator({
         </section>
 
         {/* Official Standings Table */}
-        <section className="lg:col-span-5 bg-[#121216] border border-zinc-800">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#0E0E12] border-b border-zinc-800">
+        <section className="lg:col-span-5 bg-[#0E1523] border border-white/10">
+          <div className="flex items-center justify-between px-4 py-3 bg-[#0A101C] border-b border-white/10">
             <h3 className="font-display text-2xl font-black tracking-wide text-white uppercase">
               Klasemen MPL ID
             </h3>
-            <span className="font-mono-code text-[10px] uppercase text-zinc-500">
+            <span className="font-mono-code text-[10px] uppercase text-slate-400">
               Top 6 Playoffs
             </span>
           </div>
@@ -877,13 +877,13 @@ export function SeasonSimulator({
               <div className="font-display text-4xl font-black text-white tabular-nums">
                 {liveWins} - {liveLosses}
               </div>
-              <p className="text-xs text-zinc-500 max-w-xs mx-auto">
+              <p className="text-xs text-slate-400 max-w-xs mx-auto">
                 Klasemen akhir 9 tim MPL ID tampil otomatis setelah 16 match selesai.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-zinc-800/80">
-              <div className="grid grid-cols-12 px-4 py-2 font-mono-code text-[10px] font-bold text-zinc-500 uppercase bg-[#0E0E12]">
+            <div className="divide-y divide-white/[0.07]">
+              <div className="grid grid-cols-12 px-4 py-2 font-mono-code text-[10px] font-bold text-slate-400 uppercase bg-[#0A101C]">
                 <span className="col-span-1">#</span>
                 <span className="col-span-6">Tim</span>
                 <span className="col-span-2 text-center">W-L</span>
@@ -898,16 +898,16 @@ export function SeasonSimulator({
                       className={`grid grid-cols-12 items-center px-4 py-2.5 text-xs ${
                         row.isUser
                           ? 'bg-[#E11D48]/14 text-white font-bold'
-                          : 'bg-[#121216] text-zinc-300'
+                          : 'bg-[#0E1523] text-slate-200'
                       }`}
                     >
                       <span
                         className={`col-span-1 font-mono-code font-bold ${
                           rank <= 2
-                            ? 'text-[#E5B94C]'
+                            ? 'text-[#F5B731]'
                             : rank <= 6
                               ? 'text-emerald-400'
-                              : 'text-zinc-500'
+                              : 'text-slate-400'
                         }`}
                       >
                         {rank}
@@ -935,7 +935,7 @@ export function SeasonSimulator({
                         {row.netGameWin >= 0
                           ? `+${row.netGameWin}`
                           : row.netGameWin}{' '}
-                        <span className="text-zinc-500 font-normal">
+                        <span className="text-slate-400 font-normal">
                           ({row.gameWins}-{row.gameLosses})
                         </span>
                       </span>

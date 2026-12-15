@@ -79,7 +79,7 @@ function OpponentLogo({
   if (resolvedLogo && !err) {
     return (
       <span
-        className={`inline-flex items-center justify-center bg-[#15151B] border border-zinc-800 rounded-[2px] shrink-0 ${dims}`}
+        className={`inline-flex items-center justify-center bg-[#141E30] border border-white/10 rounded-[2px] shrink-0 ${dims}`}
         title={name}
       >
         <img
@@ -96,7 +96,7 @@ function OpponentLogo({
 
   return (
     <span
-      className={`inline-flex items-center justify-center bg-[#181820] border border-zinc-700 font-mono-code font-bold text-[#E5B94C] shrink-0 ${
+      className={`inline-flex items-center justify-center bg-[#181820] border border-white/15 font-mono-code font-bold text-[#F5B731] shrink-0 ${
         size === 'xl' ? 'w-16 h-16 text-sm' : 'px-2 py-1 text-[10px]'
       }`}
     >
@@ -231,17 +231,17 @@ export function PlayoffInternationalView({
           }
         : {
             label: 'MATCHUP SEIMBANG',
-            cls: 'text-zinc-300 border-zinc-700 bg-zinc-900',
+            cls: 'text-slate-200 border-white/15 bg-[#0A101C]',
           }
     : null;
 
   return (
     <div className="space-y-5 animate-roll-reveal">
       {/* 1. TOURNAMENT IDENTITY & ROAD-TO-TROPHY BRACKET STRIP */}
-      <section className="bg-[#121216] border border-zinc-800">
+      <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
         {/* Top Broadcast Bar */}
-        <div className="px-5 py-2.5 border-b border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
-          <div className="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#E5B94C]">
+        <div className="px-5 py-2.5 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
+          <div className="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#F5B731]">
             {headerTag}
           </div>
           {!isDone ? (
@@ -262,17 +262,17 @@ export function PlayoffInternationalView({
               </button>
             </div>
           ) : (
-            <span className="font-mono-code text-[10px] font-bold uppercase text-zinc-400">
+            <span className="font-mono-code text-[10px] font-bold uppercase text-slate-400">
               {seriesList.length} Seri Selesai
             </span>
           )}
         </div>
 
         {/* Tournament Header Band */}
-        <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800">
+        <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
           <div className="flex items-center gap-4">
             {!tourLogoErr && (
-              <div className="w-14 h-14 p-1.5 bg-[#16161C] border border-zinc-800 flex items-center justify-center shrink-0">
+              <div className="w-14 h-14 p-1.5 bg-[#141E30] border border-white/10 flex items-center justify-center shrink-0">
                 <img
                   src={tournamentLogo}
                   alt={headerTitle}
@@ -288,7 +288,7 @@ export function PlayoffInternationalView({
                 {headerTitle}
               </h2>
               {tourMeta && (
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   {tourMeta.subtitle}
                 </p>
               )}
@@ -296,7 +296,7 @@ export function PlayoffInternationalView({
           </div>
 
           {isDone && verdictLabel && (
-            <div className="flex items-center gap-4 pl-5 border-l border-zinc-800">
+            <div className="flex items-center gap-4 pl-5 border-l border-white/10">
               {mvpSlot && (
                 <PlayerAvatar
                   ign={mvpSlot.player.ign}
@@ -306,25 +306,25 @@ export function PlayoffInternationalView({
                 />
               )}
               <div>
-                <div className="font-mono-code text-[10px] uppercase text-zinc-500">
+                <div className="font-mono-code text-[10px] uppercase text-slate-400">
                   Hasil Turnamen
                 </div>
                 <div
                   className={`font-display text-3xl font-black uppercase leading-none mt-0.5 ${
                     isChampion
-                      ? 'text-[#E5B94C]'
+                      ? 'text-[#F5B731]'
                       : isRunnerUp
                         ? 'text-emerald-400'
-                        : 'text-zinc-200'
+                        : 'text-slate-100'
                   }`}
                 >
                   {verdictLabel}
                 </div>
                 {mvpIgn && (
-                  <div className="font-mono-code text-[10px] text-zinc-400 mt-0.5">
+                  <div className="font-mono-code text-[10px] text-slate-400 mt-0.5">
                     MVP: <span className="text-white font-bold">{mvpIgn}</span>
                     {showPrize && prizeUnits > 0 && (
-                      <span className="text-[#E5B94C] ml-2">
+                      <span className="text-[#F5B731] ml-2">
                         +{formatBudget(prizeUnits)}
                       </span>
                     )}
@@ -337,7 +337,7 @@ export function PlayoffInternationalView({
 
         {/* Horizontal Interactive Knockout Bracket Stepper */}
         <div
-          className="grid bg-zinc-800 gap-px"
+          className="grid bg-slate-800/80 gap-px"
           style={{
             gridTemplateColumns: `repeat(${Math.max(1, seriesList.length)}, minmax(0, 1fr))`,
           }}
@@ -356,11 +356,11 @@ export function PlayoffInternationalView({
                     ? 'bg-[#0D0D10] opacity-40'
                     : isSelected
                       ? 'bg-[#1B1B23]'
-                      : 'bg-[#121216] hover:bg-[#17171E]'
+                      : 'bg-[#0E1523] hover:bg-[#141E30]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 font-mono-code text-[10px]">
-                  <span className="text-zinc-500 uppercase truncate">
+                  <span className="text-slate-400 uppercase truncate">
                     {s.format} · {s.stageLabel.replace(/ (MPL ID|Internasional|Knockout|Decider)/gi, '')}
                   </span>
                   {isVisible && (
@@ -394,7 +394,7 @@ export function PlayoffInternationalView({
                 )}
 
                 {isSelected && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#E5B94C]" />
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F5B731]" />
                 )}
               </button>
             );
@@ -419,18 +419,18 @@ export function PlayoffInternationalView({
           onClose={() => setLiveSimOpen(false)}
         />
       ) : activeSeries ? (
-        <section className="bg-[#121216] border border-zinc-800 overflow-hidden">
+        <section className="bg-[#0E1523] border border-white/10 overflow-hidden">
           {/* Split Team-Color 2px Broadcast Hairline */}
           <div className="grid grid-cols-2 h-[2px]">
             <div style={{ backgroundColor: userAccent }} />
-            <div className="bg-[#E5B94C]" />
+            <div className="bg-[#F5B731]" />
           </div>
 
           {/* Coach Tactical Bar */}
           {onChangeTactic && (
-            <div className="px-5 py-2.5 border-b border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 py-2.5 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-mono-code text-[10px] font-bold uppercase text-zinc-500">
+                <span className="font-mono-code text-[10px] font-bold uppercase text-slate-400">
                   Taktik Coach:
                 </span>
                 <div className="flex flex-wrap items-center gap-1">
@@ -444,8 +444,8 @@ export function PlayoffInternationalView({
                         onClick={() => onChangeTactic(tId)}
                         className={`px-2.5 py-1 font-mono-code text-[10px] font-bold uppercase border transition-colors ${
                           active
-                            ? 'bg-[#E5B94C] text-zinc-950 border-[#E5B94C]'
-                            : 'bg-transparent text-zinc-400 border-zinc-800 hover:text-white'
+                            ? 'bg-[#F5B731] text-zinc-950 border-[#F5B731]'
+                            : 'bg-transparent text-slate-400 border-white/10 hover:text-white'
                         }`}
                       >
                         {t.label}
@@ -457,9 +457,9 @@ export function PlayoffInternationalView({
 
               {matchupStatus && (
                 <div className="flex items-center gap-2 font-mono-code text-[10px]">
-                  <span className="text-zinc-500">
+                  <span className="text-slate-400">
                     Gaya {activeSeries.opponentShort}:{' '}
-                    <strong className="text-zinc-200 uppercase">
+                    <strong className="text-slate-100 uppercase">
                       {COACH_TACTICS[activeSeries.opponentPlaystyle].short}
                     </strong>
                   </span>
@@ -472,8 +472,8 @@ export function PlayoffInternationalView({
           )}
 
           {/* HEAD-TO-HEAD SCOREBOARD STAGE */}
-          <div className="px-5 py-7 bg-[#14141A] border-b border-zinc-800">
-            <div className="text-center font-mono-code text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-5">
+          <div className="px-5 py-7 bg-[#14141A] border-b border-white/10">
+            <div className="text-center font-mono-code text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-5">
               {activeSeries.stageLabel} / {activeSeries.format} SERIES
             </div>
 
@@ -481,13 +481,13 @@ export function PlayoffInternationalView({
               {/* LEFT: OUR TEAM */}
               <div className="md:col-span-4 flex items-center md:justify-end gap-4">
                 <div className="md:text-right min-w-0 order-2 md:order-1">
-                  <div className="font-mono-code text-[10px] font-bold uppercase text-zinc-400">
+                  <div className="font-mono-code text-[10px] font-bold uppercase text-slate-400">
                     INDONESIA (ID) · [{teamTag}]
                   </div>
                   <div className="font-display text-3xl sm:text-4xl font-black text-white uppercase leading-none mt-1 truncate">
                     {teamName}
                   </div>
-                  <div className="font-mono-code text-[10px] text-zinc-500 mt-1">
+                  <div className="font-mono-code text-[10px] text-slate-400 mt-1">
                     Taktik: {COACH_TACTICS[activeTactic].label}
                   </div>
                 </div>
@@ -512,7 +512,7 @@ export function PlayoffInternationalView({
                 <div className="flex items-center justify-center gap-3 font-display text-7xl font-black leading-none tabular-nums">
                   <span
                     className={
-                      activeSeries.won ? 'text-emerald-400' : 'text-zinc-300'
+                      activeSeries.won ? 'text-emerald-400' : 'text-slate-200'
                     }
                   >
                     {activeSeries.userGames}
@@ -520,7 +520,7 @@ export function PlayoffInternationalView({
                   <span className="text-zinc-600 text-5xl">:</span>
                   <span
                     className={
-                      !activeSeries.won ? 'text-rose-400' : 'text-zinc-500'
+                      !activeSeries.won ? 'text-rose-400' : 'text-slate-400'
                     }
                   >
                     {activeSeries.oppGames}
@@ -554,28 +554,28 @@ export function PlayoffInternationalView({
                   size="xl"
                 />
                 <div className="min-w-0">
-                  <div className="font-mono-code text-[10px] font-bold uppercase text-zinc-400">
+                  <div className="font-mono-code text-[10px] font-bold uppercase text-slate-400">
                     {activeSeries.opponentRegion ?? 'MPL INDONESIA'} · RTG{' '}
                     {activeSeries.opponentRating}
                   </div>
                   <div className="font-display text-3xl sm:text-4xl font-black text-white uppercase leading-none mt-1 truncate">
                     {activeSeries.opponentName}
                   </div>
-                  <div className="font-mono-code text-[10px] text-zinc-500 mt-1">
+                  <div className="font-mono-code text-[10px] text-slate-400 mt-1">
                     Star: {activeSeries.opponentStar}
                   </div>
                 </div>
               </div>
             </div>
 
-            <p className="text-center text-xs text-zinc-300 mt-5 max-w-2xl mx-auto">
+            <p className="text-center text-xs text-slate-200 mt-5 max-w-2xl mx-auto">
               {activeSeries.keyMoment}
             </p>
           </div>
 
           {/* GAME-BY-GAME BROADCAST TELEMETRY TABLE (ALWAYS VISIBLE FOR FEATURED SERIES) */}
-          <div className="bg-[#0E0E12]">
-            <div className="grid grid-cols-12 px-5 py-2 border-b border-zinc-800 font-mono-code text-[10px] font-bold uppercase text-zinc-500">
+          <div className="bg-[#0A101C]">
+            <div className="grid grid-cols-12 px-5 py-2 border-b border-white/10 font-mono-code text-[10px] font-bold uppercase text-slate-400">
               <span className="col-span-2 sm:col-span-1">Game</span>
               <span className="col-span-2 sm:col-span-1">Hasil</span>
               <span className="col-span-2 sm:col-span-1 text-center">Kill</span>
@@ -585,13 +585,13 @@ export function PlayoffInternationalView({
               <span className="hidden sm:block sm:col-span-5">Highlight &amp; MVP</span>
             </div>
 
-            <div className="divide-y divide-zinc-800/70">
+            <div className="divide-y divide-white/10/70">
               {activeSeries.games.map((g) => (
                 <div
                   key={g.gameNumber}
-                  className="grid grid-cols-12 items-center px-5 py-2.5 text-xs hover:bg-[#15151B]"
+                  className="grid grid-cols-12 items-center px-5 py-2.5 text-xs hover:bg-[#141E30]"
                 >
-                  <span className="col-span-2 sm:col-span-1 font-mono-code font-bold text-zinc-300">
+                  <span className="col-span-2 sm:col-span-1 font-mono-code font-bold text-slate-200">
                     G{g.gameNumber}
                   </span>
                   <span
@@ -604,10 +604,10 @@ export function PlayoffInternationalView({
                   <span className="col-span-2 sm:col-span-1 text-center font-mono-code font-bold text-white tabular-nums">
                     {g.userKills}-{g.oppKills}
                   </span>
-                  <span className="col-span-2 sm:col-span-1 text-center font-mono-code text-zinc-400 tabular-nums">
+                  <span className="col-span-2 sm:col-span-1 text-center font-mono-code text-slate-400 tabular-nums">
                     {g.duration}
                   </span>
-                  <span className="hidden sm:block sm:col-span-1 text-center font-mono-code text-zinc-400 tabular-nums">
+                  <span className="hidden sm:block sm:col-span-1 text-center font-mono-code text-slate-400 tabular-nums">
                     {g.userLords}-{g.oppLords}
                   </span>
                   <span
@@ -617,8 +617,8 @@ export function PlayoffInternationalView({
                   >
                     {g.goldDiffK >= 0 ? `+${g.goldDiffK}K` : `${g.goldDiffK}K`}
                   </span>
-                  <span className="col-span-12 sm:col-span-5 text-[11px] text-zinc-400 mt-1 sm:mt-0 truncate">
-                    <strong className="text-zinc-200">{g.mvpIgn}</strong>:{' '}
+                  <span className="col-span-12 sm:col-span-5 text-[11px] text-slate-400 mt-1 sm:mt-0 truncate">
+                    <strong className="text-slate-100">{g.mvpIgn}</strong>:{' '}
                     {g.note}
                   </span>
                 </div>
@@ -627,12 +627,12 @@ export function PlayoffInternationalView({
           </div>
 
           {/* BOTTOM ACTION BAR */}
-          <div className="px-5 py-3.5 border-t border-zinc-800 bg-[#121216] flex flex-wrap items-center justify-between gap-3">
-            <div className="font-mono-code text-[11px] text-zinc-400">
+          <div className="px-5 py-3.5 border-t border-white/10 bg-[#0E1523] flex flex-wrap items-center justify-between gap-3">
+            <div className="font-mono-code text-[11px] text-slate-400">
               Series MVP:{' '}
               <strong className="text-white">{activeSeries.mvpIgn}</strong>
               {!isDone && (
-                <span className="text-zinc-500 ml-3">
+                <span className="text-slate-400 ml-3">
                   Klik "Mainkan Seri Berikutnya" di kanan atas untuk lanjut bracket.
                 </span>
               )}
@@ -643,7 +643,7 @@ export function PlayoffInternationalView({
                 <button
                   type="button"
                   onClick={() => setLiveSimOpen(true)}
-                  className="px-4 py-2 bg-[#E5B94C] hover:bg-[#d4a738] text-zinc-950 text-xs font-extrabold uppercase tracking-wide"
+                  className="px-4 py-2 bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 text-xs font-extrabold uppercase tracking-wide"
                 >
                   Pimpin Live Match 2D (Land of Dawn)
                 </button>
@@ -652,7 +652,7 @@ export function PlayoffInternationalView({
                 <button
                   type="button"
                   onClick={onSecondaryAction}
-                  className="px-4 py-2 bg-transparent hover:bg-zinc-800 text-zinc-300 border border-zinc-700 text-xs font-bold uppercase tracking-wide"
+                  className="px-4 py-2 bg-transparent hover:bg-slate-800/80 text-slate-200 border border-white/15 text-xs font-bold uppercase tracking-wide"
                 >
                   {secondaryActionLabel}
                 </button>

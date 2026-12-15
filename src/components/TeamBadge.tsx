@@ -28,12 +28,12 @@ export function TeamBadge({
     return (
       <span
         className={`inline-flex items-center gap-2 shrink-0 select-none ${
-          showShort ? 'pr-2 bg-[#16161B] border border-zinc-800 rounded-[2px]' : ''
+          showShort ? 'pr-2 bg-[#141E30] border border-white/10 rounded-lg' : ''
         }`}
         title={org.name}
       >
         <span
-          className={`inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#15151A] border border-zinc-800 rounded-[2px] ${boxDims}`}
+          className={`inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#141E30] border border-white/10 rounded-lg ${boxDims}`}
         >
           <img
             src={logoSrc}
@@ -96,7 +96,7 @@ export function PlayerAvatar({
   return (
     <div className="relative shrink-0 select-none">
       <div
-        className={`relative overflow-hidden rounded-[2px] border border-zinc-800 bg-[#18181F] flex items-center justify-center font-display font-black ${dims}`}
+        className={`relative overflow-hidden rounded-lg border border-white/12 bg-[#141E30] flex items-center justify-center font-display font-black ${dims}`}
       >
         {photo && !imgErr ? (
           <img
@@ -116,7 +116,7 @@ export function PlayerAvatar({
       </div>
 
       {showOrgCorner && logo && (
-        <span className="absolute -bottom-1 -right-1 w-4.5 h-4.5 rounded-[2px] bg-[#0B0B0D] border border-zinc-700 p-0.5 flex items-center justify-center">
+        <span className="absolute -bottom-1 -right-1 w-4.5 h-4.5 rounded-md bg-[#080D16] border border-white/15 p-0.5 flex items-center justify-center">
           <img
             src={logo}
             alt={org.short}
@@ -153,19 +153,19 @@ export function BroadcastPortraitCard({
   const logo = getOrgLogo(orgId);
 
   return (
-    <div className="bg-[#121216] border border-zinc-800 flex flex-col overflow-hidden">
+    <div className="bg-[#0E1523] border border-white/10 rounded-xl flex flex-col overflow-hidden">
       {/* Top Role + Season strip */}
-      <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-zinc-800/80 bg-[#0E0E12]">
-        <span className="font-mono-code text-[10px] font-bold text-zinc-300 tracking-wider">
+      <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-white/10 bg-[#080D16]">
+        <span className="font-mono-code text-[10px] font-bold text-slate-300 tracking-wider">
           {role}
         </span>
-        <span className="font-mono-code text-[10px] text-zinc-500">
+        <span className="font-mono-code text-[10px] text-slate-400">
           {org.short} S{season}
         </span>
       </div>
 
       {/* Tall Portrait Frame */}
-      <div className="relative aspect-[4/4.2] bg-[#18181F] overflow-hidden">
+      <div className="relative aspect-[4/4.2] bg-[#141E30] overflow-hidden">
         {photo && !imgErr ? (
           <img
             src={photo}

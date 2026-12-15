@@ -563,22 +563,22 @@ export function CareerManagerView() {
       CAREER_CLUBS.find((c) => c.orgId === selectedOrg) ?? CAREER_CLUBS[0];
     return (
       <div className="space-y-6">
-        <section className="bg-[#121216] border border-zinc-800 px-5 py-5 flex flex-wrap items-end justify-between gap-4">
+        <section className="bg-[#0E1523] border border-white/10 px-5 py-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="font-mono-code text-[10px] font-bold uppercase text-[#E5B94C] tracking-wider">
+            <div className="font-mono-code text-[10px] font-bold uppercase text-[#F5B731] tracking-wider">
               MPL Indonesia Manager Career
             </div>
             <h1 className="font-display text-4xl sm:text-5xl font-black text-white uppercase leading-none mt-1">
               Mode Karir Manager MPL ID
             </h1>
-            <p className="text-xs text-zinc-400 mt-1.5 max-w-2xl">
+            <p className="text-xs text-slate-400 mt-1.5 max-w-2xl">
               Pimpin klub MPL Indonesia lintas musim. Kelola kas transfer, rekrut bintang S1-S18, bangun fasilitas bootcamp, kejar juara MPL ID, lalu bawa bendera Indonesia menaklukkan MSC dan M-Series World Championship.
             </p>
           </div>
           <div className="w-full sm:w-64">
             <label
               htmlFor="career-manager-name"
-              className="block font-mono-code text-[10px] uppercase text-zinc-400 mb-1"
+              className="block font-mono-code text-[10px] uppercase text-slate-400 mb-1"
             >
               Nama Coach / Manager
             </label>
@@ -589,23 +589,23 @@ export function CareerManagerView() {
               value={managerInput}
               onChange={(e) => setManagerInput(e.target.value)}
               placeholder="Contoh: Coach Yeb"
-              className="w-full px-3.5 py-2.5 bg-[#0B0B0D] border border-zinc-700 text-sm font-semibold text-white placeholder:text-zinc-600 focus:border-[#E11D48] focus:outline-none"
+              className="w-full px-3.5 py-2.5 bg-[#080D16] border border-white/15 text-sm font-semibold text-white placeholder:text-zinc-600 focus:border-[#E11D48] focus:outline-none"
             />
           </div>
         </section>
 
         {/* 9 Franchise Clubs Grid */}
-        <section className="bg-[#121216] border border-zinc-800">
-          <div className="px-5 py-3 border-b border-zinc-800 bg-[#0E0E12] flex items-center justify-between">
+        <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+          <div className="px-5 py-3 border-b border-white/10 bg-[#0A101C] flex items-center justify-between">
             <h2 className="font-display text-2xl font-black text-white uppercase">
               Pilih Klub MPL Indonesia (9 Franchise)
             </h2>
-            <span className="font-mono-code text-[10px] text-zinc-500 uppercase">
+            <span className="font-mono-code text-[10px] text-slate-400 uppercase">
               Progres tersimpan otomatis di browser
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 bg-zinc-800 gap-px">
+          <div className="grid grid-cols-1 md:grid-cols-3 bg-slate-800/80 gap-px">
             {CAREER_CLUBS.map((club) => {
               const active = selectedOrg === club.orgId;
               return (
@@ -616,7 +616,7 @@ export function CareerManagerView() {
                   className={`relative text-left p-4 transition-colors ${
                     active
                       ? 'bg-[#1A1A22]'
-                      : 'bg-[#121216] hover:bg-[#16161C]'
+                      : 'bg-[#0E1523] hover:bg-[#141E30]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -626,17 +626,17 @@ export function CareerManagerView() {
                         <div className="font-display text-2xl font-black text-white uppercase leading-none">
                           {club.name}
                         </div>
-                        <div className="font-mono-code text-[10px] text-zinc-400 mt-1">
-                          Kas Awal: <span className="text-[#E5B94C] font-bold">{formatBudget(club.startingCash)}</span>
+                        <div className="font-mono-code text-[10px] text-slate-400 mt-1">
+                          Kas Awal: <span className="text-[#F5B731] font-bold">{formatBudget(club.startingCash)}</span>
                         </div>
                       </div>
                     </div>
                     <span
                       className={`font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border ${
                         club.tier === 'TITAN'
-                          ? 'border-[#E5B94C]/40 text-[#E5B94C]'
+                          ? 'border-[#F5B731]/40 text-[#F5B731]'
                           : club.tier === 'CONTENDER'
-                            ? 'border-zinc-600 text-zinc-200'
+                            ? 'border-zinc-600 text-slate-100'
                             : 'border-emerald-500/35 text-emerald-400'
                       }`}
                     >
@@ -644,11 +644,11 @@ export function CareerManagerView() {
                     </span>
                   </div>
 
-                  <p className="text-xs text-zinc-400 mt-2.5 leading-relaxed">
+                  <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">
                     {club.pitch}
                   </p>
-                  <div className="font-mono-code text-[10px] text-zinc-500 mt-2">
-                    Target Board: <span className="text-zinc-300">{club.boardTargetLabel}</span>
+                  <div className="font-mono-code text-[10px] text-slate-400 mt-2">
+                    Target Board: <span className="text-slate-200">{club.boardTargetLabel}</span>
                   </div>
                   {active && (
                     <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#E11D48]" />
@@ -658,10 +658,10 @@ export function CareerManagerView() {
             })}
           </div>
 
-          <div className="px-5 py-4 border-t border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-4">
+          <div className="px-5 py-4 border-t border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <TeamBadge orgId={activeClub.orgId} size="sm" />
-              <div className="text-xs text-zinc-300">
+              <div className="text-xs text-slate-200">
                 Klub dipilih: <strong className="text-white">{activeClub.name}</strong> ({activeClub.boardTargetLabel})
               </div>
             </div>
@@ -697,12 +697,12 @@ export function CareerManagerView() {
   return (
     <div className="space-y-6">
       {/* TOP MANAGER BROADCAST BAR */}
-      <section className="bg-[#121216] border border-zinc-800">
+      <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
         <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <TeamBadge orgId={career.clubOrgId} size="lg" />
             <div>
-              <div className="font-mono-code text-[11px] font-bold uppercase text-[#E5B94C]">
+              <div className="font-mono-code text-[11px] font-bold uppercase text-[#F5B731]">
                 Season {career.seasonNumber} ({career.year}) /{' '}
                 {/^coach\b/i.test(career.managerName)
                   ? career.managerName
@@ -716,16 +716,16 @@ export function CareerManagerView() {
 
           <div className="flex flex-wrap items-center gap-5 font-mono-code text-xs">
             <div>
-              <span className="text-[10px] uppercase text-zinc-500 block">
+              <span className="text-[10px] uppercase text-slate-400 block">
                 Kas Klub
               </span>
-              <span className="font-bold text-[#E5B94C] text-sm">
+              <span className="font-bold text-[#F5B731] text-sm">
                 {formatBudget(career.cash)}
               </span>
             </div>
-            <div className="h-8 w-px bg-zinc-800" />
+            <div className="h-8 w-px bg-slate-800/80" />
             <div>
-              <span className="text-[10px] uppercase text-zinc-500 block">
+              <span className="text-[10px] uppercase text-slate-400 block">
                 Fan Hype
               </span>
               <span
@@ -740,9 +740,9 @@ export function CareerManagerView() {
                 {career.fanHype}%
               </span>
             </div>
-            <div className="h-8 w-px bg-zinc-800" />
+            <div className="h-8 w-px bg-slate-800/80" />
             <div>
-              <span className="text-[10px] uppercase text-zinc-500 block">
+              <span className="text-[10px] uppercase text-slate-400 block">
                 Board Trust
               </span>
               <span
@@ -757,9 +757,9 @@ export function CareerManagerView() {
                 {career.boardTrust}%
               </span>
             </div>
-            <div className="h-8 w-px bg-zinc-800" />
+            <div className="h-8 w-px bg-slate-800/80" />
             <div>
-              <span className="text-[10px] uppercase text-zinc-500 block">
+              <span className="text-[10px] uppercase text-slate-400 block">
                 Trofi (MPL / Intl / M)
               </span>
               <span className="font-bold text-white text-sm">
@@ -770,7 +770,7 @@ export function CareerManagerView() {
               type="button"
               onClick={resetCareer}
               title="Reset Karir"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-zinc-400 hover:text-rose-400 border border-zinc-800"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-slate-400 hover:text-rose-400 border border-white/10"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset
@@ -779,7 +779,7 @@ export function CareerManagerView() {
         </div>
 
         {/* Phase Progress Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-6 border-t border-zinc-800 bg-[#0E0E12] divide-x divide-zinc-800">
+        <div className="grid grid-cols-2 sm:grid-cols-6 border-t border-white/10 bg-[#0A101C] divide-x divide-white/10">
           {phaseSteps.map((step) => {
             const active =
               career.phase === step.id ||
@@ -790,7 +790,7 @@ export function CareerManagerView() {
                 className={`px-3 py-2 font-mono-code text-[10px] font-bold uppercase text-center truncate ${
                   active
                     ? 'bg-[#E11D48] text-white'
-                    : 'text-zinc-500'
+                    : 'text-slate-400'
                 }`}
               >
                 {step.label}
@@ -804,28 +804,28 @@ export function CareerManagerView() {
       {career.phase === 'PRE_SEASON' && evaluation && (
         <div className="space-y-6">
           {/* Starting 5 Broadcast Portraits */}
-          <section className="bg-[#121216] border border-zinc-800">
-            <div className="px-5 py-3.5 border-b border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
+          <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-2xl font-black text-white uppercase leading-none">
                   Starting 5 {currentClub.name} (Season {career.seasonNumber})
                 </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
+                <p className="text-xs text-slate-400 mt-0.5">
                   Target Board: {currentClub.boardTargetLabel}
                 </p>
               </div>
               <div className="flex items-center gap-5 font-mono-code text-xs">
                 <div>
-                  <span className="text-zinc-500 text-[10px] block">BASE OVR</span>
+                  <span className="text-slate-400 text-[10px] block">BASE OVR</span>
                   <span className="font-bold text-white">{evaluation.baseOvr.toFixed(1)}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-500 text-[10px] block">SINERGI</span>
+                  <span className="text-slate-400 text-[10px] block">SINERGI</span>
                   <span className="font-bold text-emerald-400">+{evaluation.synergyTotal.toFixed(1)}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-500 text-[10px] block">RATING SKUAD</span>
-                  <span className="font-display text-3xl font-black text-[#E5B94C] leading-none">
+                  <span className="text-slate-400 text-[10px] block">RATING SKUAD</span>
+                  <span className="font-display text-3xl font-black text-[#F5B731] leading-none">
                     {evaluation.finalRating.toFixed(1)}
                   </span>
                 </div>
@@ -853,19 +853,19 @@ export function CareerManagerView() {
           {/* 2-Column Management Desk: Transfer Market (Left) + Facilities & Sponsor (Right) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Transfer Market */}
-            <section className="lg:col-span-7 bg-[#121216] border border-zinc-800">
-              <div className="px-4 py-3.5 border-b border-zinc-800 bg-[#0E0E12] space-y-3">
+            <section className="lg:col-span-7 bg-[#0E1523] border border-white/10">
+              <div className="px-4 py-3.5 border-b border-white/10 bg-[#0A101C] space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-display text-2xl font-black text-white uppercase leading-none">
                     Bursa Transfer Pemain S1-S18
                   </h2>
-                  <span className="font-mono-code text-[10px] text-zinc-400">
+                  <span className="font-mono-code text-[10px] text-slate-400">
                     Jual pemain lama refund 70% nilai
                   </span>
                 </div>
 
                 {marketNotice && (
-                  <div className="px-3 py-2 bg-[#1A1A22] border-l-2 border-[#E5B94C] text-xs text-zinc-200">
+                  <div className="px-3 py-2 bg-[#1A1A22] border-l-2 border-[#F5B731] text-xs text-slate-100">
                     {marketNotice}
                   </div>
                 )}
@@ -873,7 +873,7 @@ export function CareerManagerView() {
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative flex-1 min-w-[180px]">
                     <Search
-                      className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"
+                      className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
                       aria-hidden="true"
                     />
                     <input
@@ -882,7 +882,7 @@ export function CareerManagerView() {
                       onChange={(e) => setMarketSearch(e.target.value)}
                       placeholder="Cari IGN, klub, atau season..."
                       aria-label="Cari pemain di bursa transfer"
-                      className="w-full pl-8 pr-3 py-2 bg-[#0B0B0D] border border-zinc-700 text-xs text-white placeholder:text-zinc-500 focus:border-[#E11D48] focus:outline-none"
+                      className="w-full pl-8 pr-3 py-2 bg-[#080D16] border border-white/15 text-xs text-white placeholder:text-slate-400 focus:border-[#E11D48] focus:outline-none"
                     />
                   </div>
                   <div className="flex items-center gap-1">
@@ -894,7 +894,7 @@ export function CareerManagerView() {
                         className={`px-2 py-1.5 font-mono-code text-[10px] font-bold border ${
                           marketRole === r
                             ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
-                            : 'bg-transparent text-zinc-400 border-zinc-800 hover:text-white'
+                            : 'bg-transparent text-slate-400 border-white/10 hover:text-white'
                         }`}
                       >
                         {r}
@@ -904,7 +904,7 @@ export function CareerManagerView() {
                 </div>
               </div>
 
-              <div className="max-h-[460px] overflow-y-auto divide-y divide-zinc-800/80">
+              <div className="max-h-[460px] overflow-y-auto divide-y divide-white/[0.07]">
                 {marketPlayers.map((p) => {
                   const buyFee = calculatePlayerSalary(p);
                   const currentRoleSlot = career.lineup[p.role];
@@ -928,22 +928,22 @@ export function CareerManagerView() {
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono-code text-[10px] font-bold text-zinc-400">
+                            <span className="font-mono-code text-[10px] font-bold text-slate-400">
                               {p.role}
                             </span>
                             <span className="font-bold text-sm text-white">
                               {p.ign}
                             </span>
-                            <span className="font-mono-code text-[11px] text-zinc-500">
+                            <span className="font-mono-code text-[11px] text-slate-400">
                               {ORGS[p.orgId].short} S{p.season}
                             </span>
-                            <span className="font-display text-2xl font-black text-[#E5B94C] leading-none ml-1">
+                            <span className="font-display text-2xl font-black text-[#F5B731] leading-none ml-1">
                               {p.ovr}
                             </span>
                           </div>
-                          <div className="font-mono-code text-[10px] text-zinc-500">
+                          <div className="font-mono-code text-[10px] text-slate-400">
                             Harga {formatBudget(buyFee)} / Ganti {currentRoleSlot.player.ign} (bersih{' '}
-                            <span className={canAfford ? 'text-zinc-200' : 'text-rose-400'}>
+                            <span className={canAfford ? 'text-slate-100' : 'text-rose-400'}>
                               {formatBudget(netCost)}
                             </span>
                             )
@@ -958,7 +958,7 @@ export function CareerManagerView() {
                         className={`px-3 py-1.5 text-xs font-bold uppercase shrink-0 ${
                           canAfford
                             ? 'bg-[#E11D48] hover:bg-[#BE123C] text-white'
-                            : 'bg-zinc-900 text-zinc-600 border border-zinc-800'
+                            : 'bg-[#0A101C] text-zinc-600 border border-white/10'
                         }`}
                       >
                         Rekrut
@@ -972,13 +972,13 @@ export function CareerManagerView() {
             {/* Right Column: Facilities + Sponsor + Kickoff */}
             <div className="lg:col-span-5 space-y-5">
               {/* Facilities */}
-              <section className="bg-[#121216] border border-zinc-800">
-                <div className="px-4 py-3 border-b border-zinc-800 bg-[#0E0E12]">
+              <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-white/10 bg-[#0A101C]">
                   <h2 className="font-display text-2xl font-black text-white uppercase leading-none">
                     Fasilitas &amp; Staff Klub
                   </h2>
                 </div>
-                <div className="divide-y divide-zinc-800/80">
+                <div className="divide-y divide-white/[0.07]">
                   {(
                     [
                       {
@@ -1010,11 +1010,11 @@ export function CareerManagerView() {
                         <div>
                           <div className="text-xs font-bold text-white">
                             {fac.title}{' '}
-                            <span className="font-mono-code text-[#E5B94C] ml-1">
+                            <span className="font-mono-code text-[#F5B731] ml-1">
                               LV {lv}/3
                             </span>
                           </div>
-                          <div className="text-[11px] text-zinc-400 mt-0.5">
+                          <div className="text-[11px] text-slate-400 mt-0.5">
                             {fac.desc}
                           </div>
                         </div>
@@ -1026,8 +1026,8 @@ export function CareerManagerView() {
                             maxed
                               ? 'border-emerald-500/30 text-emerald-400 bg-transparent'
                               : canAfford
-                                ? 'border-zinc-600 text-white hover:bg-zinc-800'
-                                : 'border-zinc-800 text-zinc-600'
+                                ? 'border-zinc-600 text-white hover:bg-slate-800/80'
+                                : 'border-white/10 text-zinc-600'
                           }`}
                         >
                           {maxed ? 'MAX' : `Up ${formatBudget(cost)}`}
@@ -1039,13 +1039,13 @@ export function CareerManagerView() {
               </section>
 
               {/* Sponsor Contract */}
-              <section className="bg-[#121216] border border-zinc-800">
-                <div className="px-4 py-3 border-b border-zinc-800 bg-[#0E0E12]">
+              <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-white/10 bg-[#0A101C]">
                   <h2 className="font-display text-2xl font-black text-white uppercase leading-none">
                     Sponsor Utama Musim Ini
                   </h2>
                 </div>
-                <div className="divide-y divide-zinc-800/80">
+                <div className="divide-y divide-white/[0.07]">
                   {CAREER_SPONSORS.map((sp) => {
                     const selected = career.sponsorId === sp.id;
                     return (
@@ -1056,19 +1056,19 @@ export function CareerManagerView() {
                         className={`w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
                           selected
                             ? 'bg-[#1A1A22]'
-                            : 'bg-[#121216] hover:bg-[#16161C]'
+                            : 'bg-[#0E1523] hover:bg-[#141E30]'
                         }`}
                       >
                         <div>
                           <div className="text-xs font-bold text-white">
                             {sp.name}
                           </div>
-                          <div className="text-[11px] text-zinc-400 mt-0.5">
+                          <div className="text-[11px] text-slate-400 mt-0.5">
                             {sp.requirement}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono-code text-xs font-bold text-[#E5B94C]">
+                          <div className="font-mono-code text-xs font-bold text-[#F5B731]">
                             +{formatBudget(sp.bonusUnits)}
                           </div>
                           {selected && (
@@ -1097,9 +1097,9 @@ export function CareerManagerView() {
 
       {/* PHASE 2: MANAGER DILEMMA */}
       {career.phase === 'DILEMMA' && (
-        <section className="max-w-3xl mx-auto bg-[#121216] border border-zinc-800 animate-roll-reveal">
-          <div className="px-6 py-4 border-b border-zinc-800 bg-[#0E0E12]">
-            <div className="font-mono-code text-[10px] font-bold uppercase text-[#E5B94C]">
+        <section className="max-w-3xl mx-auto bg-[#0E1523] border border-white/10 animate-roll-reveal">
+          <div className="px-6 py-4 border-b border-white/10 bg-[#0A101C]">
+            <div className="font-mono-code text-[10px] font-bold uppercase text-[#F5B731]">
               Keputusan Manager / Pra-Musim Season {career.seasonNumber}
             </div>
             <h2 className="font-display text-4xl font-black text-white uppercase leading-none mt-1">
@@ -1107,31 +1107,31 @@ export function CareerManagerView() {
             </h2>
           </div>
           <div className="p-6 space-y-5">
-            <p className="text-sm text-zinc-300 leading-relaxed">
+            <p className="text-sm text-slate-200 leading-relaxed">
               {currentDilemma.description}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <button
                 type="button"
                 onClick={() => handleResolveDilemma('A')}
-                className="text-left p-4 bg-[#17171E] hover:bg-[#1F1F28] border border-zinc-700 hover:border-[#E11D48] transition-colors"
+                className="text-left p-4 bg-[#141E30] hover:bg-[#1F1F28] border border-white/15 hover:border-[#E11D48] transition-colors"
               >
-                <div className="font-mono-code text-[10px] text-zinc-500 uppercase">
+                <div className="font-mono-code text-[10px] text-slate-400 uppercase">
                   Opsi A
                 </div>
                 <div className="font-bold text-sm text-white mt-1">
                   {currentDilemma.optionA.label}
                 </div>
-                <div className="font-mono-code text-[11px] text-[#E5B94C] mt-2">
+                <div className="font-mono-code text-[11px] text-[#F5B731] mt-2">
                   {currentDilemma.optionA.effectLabel}
                 </div>
               </button>
               <button
                 type="button"
                 onClick={() => handleResolveDilemma('B')}
-                className="text-left p-4 bg-[#17171E] hover:bg-[#1F1F28] border border-zinc-700 hover:border-[#E5B94C] transition-colors"
+                className="text-left p-4 bg-[#141E30] hover:bg-[#1F1F28] border border-white/15 hover:border-[#F5B731] transition-colors"
               >
-                <div className="font-mono-code text-[10px] text-zinc-500 uppercase">
+                <div className="font-mono-code text-[10px] text-slate-400 uppercase">
                   Opsi B
                 </div>
                 <div className="font-bold text-sm text-white mt-1">
@@ -1149,35 +1149,35 @@ export function CareerManagerView() {
       {/* PHASE 3: REGULAR SEASON RESULT */}
       {career.phase === 'REGULAR' && regResult && (
         <div className="space-y-6 animate-roll-reveal">
-          <section className="bg-[#121216] border border-zinc-800">
-            <div className="px-5 py-5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+          <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+            <div className="px-5 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="font-mono-code text-[11px] font-bold uppercase text-[#E5B94C]">
+                <div className="font-mono-code text-[11px] font-bold uppercase text-[#F5B731]">
                   Hasil Regular Season MPL ID (16 Match)
                 </div>
                 <h2 className="font-display text-4xl sm:text-5xl font-black text-white uppercase leading-none mt-1">
                   {regResult.verdict.title}
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   Finish Peringkat #{regResult.userRank} dengan rekor {regResult.wins}-{regResult.losses} (Game Diff{' '}
                   {regResult.netGameWin >= 0 ? `+${regResult.netGameWin}` : regResult.netGameWin}).
                 </p>
               </div>
               <div className="flex items-center gap-6">
                 <div className="text-right">
-                  <div className="font-mono-code text-[10px] text-zinc-500">
+                  <div className="font-mono-code text-[10px] text-slate-400">
                     REKOR
                   </div>
                   <div className="font-display text-6xl font-black text-white leading-none tabular-nums">
                     {regResult.wins}-{regResult.losses}
                   </div>
                 </div>
-                <div className="h-12 w-px bg-zinc-800" />
+                <div className="h-12 w-px bg-slate-800/80" />
                 <div className="text-right">
-                  <div className="font-mono-code text-[10px] text-zinc-500">
+                  <div className="font-mono-code text-[10px] text-slate-400">
                     RANK
                   </div>
-                  <div className="font-display text-5xl font-black text-[#E5B94C] leading-none tabular-nums">
+                  <div className="font-display text-5xl font-black text-[#F5B731] leading-none tabular-nums">
                     #{regResult.userRank}
                   </div>
                 </div>
@@ -1185,7 +1185,7 @@ export function CareerManagerView() {
             </div>
 
             {/* 16 Match Strip */}
-            <div className="px-5 py-3 border-b border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 py-3 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
               <div className="grid grid-cols-8 sm:grid-cols-16 gap-1 flex-1 max-w-2xl">
                 {regResult.matches.map((m) => (
                   <span
@@ -1220,8 +1220,8 @@ export function CareerManagerView() {
             </div>
 
             {/* Standings Table */}
-            <div className="divide-y divide-zinc-800/80">
-              <div className="grid grid-cols-12 px-5 py-2 font-mono-code text-[10px] font-bold uppercase text-zinc-500 bg-[#0E0E12]">
+            <div className="divide-y divide-white/[0.07]">
+              <div className="grid grid-cols-12 px-5 py-2 font-mono-code text-[10px] font-bold uppercase text-slate-400 bg-[#0A101C]">
                 <span className="col-span-1">#</span>
                 <span className="col-span-6">Tim</span>
                 <span className="col-span-2 text-center">W-L</span>
@@ -1233,16 +1233,16 @@ export function CareerManagerView() {
                   className={`grid grid-cols-12 items-center px-5 py-2.5 text-xs ${
                     row.isUser
                       ? 'bg-[#E11D48]/14 text-white font-bold'
-                      : 'text-zinc-300'
+                      : 'text-slate-200'
                   }`}
                 >
                   <span
                     className={`col-span-1 font-mono-code font-bold ${
                       idx < 2
-                        ? 'text-[#E5B94C]'
+                        ? 'text-[#F5B731]'
                         : idx < 6
                           ? 'text-emerald-400'
-                          : 'text-zinc-500'
+                          : 'text-slate-400'
                     }`}
                   >
                     {idx + 1}
@@ -1293,16 +1293,16 @@ export function CareerManagerView() {
 
       {/* PHASE 5: 5-TOURNAMENT INTERNATIONAL CALENDAR HUB */}
       {career.phase === 'INTL_HUB' && playoffResult && (
-        <section className="bg-[#121216] border border-zinc-800 animate-roll-reveal">
-          <div className="px-5 py-4 border-b border-zinc-800 bg-[#0E0E12] flex flex-wrap items-center justify-between gap-3">
+        <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden animate-roll-reveal">
+          <div className="px-5 py-4 border-b border-white/10 bg-[#0A101C] flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-mono-code text-[10px] font-bold uppercase text-[#E5B94C]">
+              <div className="font-mono-code text-[10px] font-bold uppercase text-[#F5B731]">
                 Kalender Internasional Season {career.seasonNumber} (5 Turnamen)
               </div>
               <h2 className="font-display text-4xl font-black text-white uppercase leading-none mt-1">
                 Panggung Internasional MLBB
               </h2>
-              <p className="text-xs text-zinc-400 mt-1">
+              <p className="text-xs text-slate-400 mt-1">
                 Status MPL ID: <strong className="text-white">{playoffResult.placementLabel}</strong>. Mainkan semua turnamen yang terbuka untuk panen trofi dan hadiah kas!
               </p>
             </div>
@@ -1315,7 +1315,7 @@ export function CareerManagerView() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-5 bg-zinc-800 gap-px">
+          <div className="grid grid-cols-1 md:grid-cols-5 bg-slate-800/80 gap-px">
             {INTERNATIONAL_TOURNAMENTS.map((tour) => {
               const unlocked = playoffResult.mplRankValue <= tour.minMplRank;
               const done = intlResults[tour.id];
@@ -1323,12 +1323,12 @@ export function CareerManagerView() {
                 <div
                   key={tour.id}
                   className={`p-4 flex flex-col justify-between gap-4 ${
-                    unlocked ? 'bg-[#121216]' : 'bg-[#0E0E12] opacity-55'
+                    unlocked ? 'bg-[#0E1523]' : 'bg-[#0A101C] opacity-55'
                   }`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="w-12 h-12 p-1.5 bg-[#18181F] border border-zinc-800 flex items-center justify-center">
+                      <div className="w-12 h-12 p-1.5 bg-[#141E30] border border-white/10 flex items-center justify-center">
                         <img
                           src={tour.logo}
                           alt={tour.name}
@@ -1337,7 +1337,7 @@ export function CareerManagerView() {
                           className="w-full h-full object-contain"
                         />
                       </div>
-                      <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-zinc-700 text-zinc-300">
+                      <span className="font-mono-code text-[9px] font-bold uppercase px-1.5 py-0.5 border border-white/15 text-slate-200">
                         {tour.tier}
                       </span>
                     </div>
@@ -1345,13 +1345,13 @@ export function CareerManagerView() {
                       <div className="font-display text-2xl font-black text-white uppercase leading-none">
                         {tour.shortName}
                       </div>
-                      <div className="text-xs font-semibold text-zinc-300 mt-1">
+                      <div className="text-xs font-semibold text-slate-200 mt-1">
                         {tour.name}
                       </div>
-                      <div className="font-mono-code text-[10px] text-zinc-500 mt-1">
+                      <div className="font-mono-code text-[10px] text-slate-400 mt-1">
                         {tour.venue}
                       </div>
-                      <div className="font-mono-code text-[10px] text-[#E5B94C] mt-1">
+                      <div className="font-mono-code text-[10px] text-[#F5B731] mt-1">
                         Juara: +{formatBudget(tour.champPrizeUnits)}
                       </div>
                     </div>
@@ -1364,8 +1364,8 @@ export function CareerManagerView() {
                         onClick={() => handleOpenIntl(tour.id)}
                         className={`w-full py-2 text-[11px] font-mono-code font-bold uppercase border ${
                           done.placement === 'CHAMPION'
-                            ? 'bg-[#E5B94C]/18 text-[#E5B94C] border-[#E5B94C]/45'
-                            : 'bg-zinc-800 text-zinc-200 border-zinc-700'
+                            ? 'bg-[#F5B731]/18 text-[#F5B731] border-[#F5B731]/45'
+                            : 'bg-slate-800/80 text-slate-100 border-white/15'
                         }`}
                       >
                         {done.placement === 'CHAMPION'
@@ -1381,7 +1381,7 @@ export function CareerManagerView() {
                         Mainkan {tour.shortName}
                       </button>
                     ) : (
-                      <div className="font-mono-code text-[10px] text-zinc-500">
+                      <div className="font-mono-code text-[10px] text-slate-400">
                         Terkunci: {tour.qualifyNote}
                       </div>
                     )}
@@ -1417,10 +1417,10 @@ export function CareerManagerView() {
       {/* PHASE 7: OFF-SEASON SUMMARY & NEXT SEASON */}
       {career.phase === 'OFF_SEASON' && seasonSummary && (
         <div className="space-y-6 animate-roll-reveal">
-          <section className="bg-[#121216] border border-zinc-800">
-            <div className="px-5 py-5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+          <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+            <div className="px-5 py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="font-mono-code text-[11px] font-bold uppercase text-[#E5B94C]">
+                <div className="font-mono-code text-[11px] font-bold uppercase text-[#F5B731]">
                   Evaluasi Akhir Season {career.seasonNumber} ({career.year})
                 </div>
                 <h2 className="font-display text-4xl sm:text-5xl font-black text-white uppercase leading-none mt-1">
@@ -1430,14 +1430,14 @@ export function CareerManagerView() {
                       ? 'DIPECAT MANAJEMEN (#COACHOUT)'
                       : 'KONTRAK DIPERPANJANG'}
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1.5">
+                <p className="text-xs text-slate-400 mt-1.5">
                   {seasonSummary.fired
                     ? 'Kepercayaan manajemen jatuh di bawah batas aman. Pilih klub baru untuk melanjutkan karirmu!'
                     : 'Pendapatan turnamen, tiket arena, dan sponsor sudah masuk ke kas klub untuk belanja bursa transfer musim depan.'}
                 </p>
               </div>
               <div className="text-right font-mono-code text-xs">
-                <div className="text-zinc-500 text-[10px] uppercase">
+                <div className="text-slate-400 text-[10px] uppercase">
                   Total Pemasukan Musim
                 </div>
                 <div className="font-display text-4xl font-black text-emerald-400 leading-none">
@@ -1451,9 +1451,9 @@ export function CareerManagerView() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 border-b border-zinc-800 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800 bg-[#0E0E12] font-mono-code text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 border-b border-white/10 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-[#0A101C] font-mono-code text-xs">
               <div className="px-5 py-3.5">
-                <span className="text-[10px] uppercase text-zinc-500 block">
+                <span className="text-[10px] uppercase text-slate-400 block">
                   Hadiah Turnamen (MPL + Global)
                 </span>
                 <span className="font-bold text-white text-sm">
@@ -1461,22 +1461,22 @@ export function CareerManagerView() {
                 </span>
               </div>
               <div className="px-5 py-3.5">
-                <span className="text-[10px] uppercase text-zinc-500 block">
+                <span className="text-[10px] uppercase text-slate-400 block">
                   Bonus Sponsor ({seasonSummary.sponsorMet ? 'TERCAPAI' : 'GAGAL'})
                 </span>
                 <span
                   className={`font-bold text-sm ${
-                    seasonSummary.sponsorMet ? 'text-emerald-400' : 'text-zinc-500'
+                    seasonSummary.sponsorMet ? 'text-emerald-400' : 'text-slate-400'
                   }`}
                 >
                   +{formatBudget(seasonSummary.sponsorBonus)}
                 </span>
               </div>
               <div className="px-5 py-3.5">
-                <span className="text-[10px] uppercase text-zinc-500 block">
+                <span className="text-[10px] uppercase text-slate-400 block">
                   Tiket Arena &amp; Merch (Fan Hype)
                 </span>
-                <span className="font-bold text-[#E5B94C] text-sm">
+                <span className="font-bold text-[#F5B731] text-sm">
                   +{formatBudget(seasonSummary.ticketIncome)}
                 </span>
               </div>
@@ -1485,7 +1485,7 @@ export function CareerManagerView() {
             <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
               {seasonSummary.fired ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-zinc-300 font-semibold mr-2">
+                  <span className="text-xs text-slate-200 font-semibold mr-2">
                     Lamar klub baru:
                   </span>
                   {CAREER_CLUBS.filter((c) => c.orgId !== career.clubOrgId)
@@ -1495,7 +1495,7 @@ export function CareerManagerView() {
                         key={c.orgId}
                         type="button"
                         onClick={() => handleAdvanceNextSeason(c.orgId)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#1A1A22] hover:bg-[#E11D48] text-white text-xs font-bold border border-zinc-700"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#1A1A22] hover:bg-[#E11D48] text-white text-xs font-bold border border-white/15"
                       >
                         <TeamBadge orgId={c.orgId} size="xs" />
                         {c.name}
@@ -1516,14 +1516,14 @@ export function CareerManagerView() {
 
           {/* Career History Ledger */}
           {career.history.length > 0 && (
-            <section className="bg-[#121216] border border-zinc-800">
-              <div className="px-5 py-3 border-b border-zinc-800 bg-[#0E0E12]">
+            <section className="bg-[#0E1523] border border-white/10 rounded-2xl overflow-hidden">
+              <div className="px-5 py-3 border-b border-white/10 bg-[#0A101C]">
                 <h3 className="font-display text-2xl font-black text-white uppercase leading-none">
                   Riwayat Karir Coach {career.managerName}
                 </h3>
               </div>
-              <div className="divide-y divide-zinc-800/80 text-xs">
-                <div className="grid grid-cols-12 px-5 py-2 font-mono-code text-[10px] uppercase text-zinc-500 bg-[#0E0E12]">
+              <div className="divide-y divide-white/[0.07] text-xs">
+                <div className="grid grid-cols-12 px-5 py-2 font-mono-code text-[10px] uppercase text-slate-400 bg-[#0A101C]">
                   <span className="col-span-2">Season</span>
                   <span className="col-span-3">Klub</span>
                   <span className="col-span-2">Regular</span>
@@ -1535,7 +1535,7 @@ export function CareerManagerView() {
                     key={h.seasonNumber}
                     className="grid grid-cols-12 items-center px-5 py-2.5"
                   >
-                    <span className="col-span-2 font-mono-code font-bold text-zinc-300">
+                    <span className="col-span-2 font-mono-code font-bold text-slate-200">
                       S{h.seasonNumber} ({h.year})
                     </span>
                     <div className="col-span-3 flex items-center gap-2">
@@ -1544,13 +1544,13 @@ export function CareerManagerView() {
                         {ORGS[h.clubOrgId].short}
                       </span>
                     </div>
-                    <span className="col-span-2 font-mono-code text-zinc-300">
+                    <span className="col-span-2 font-mono-code text-slate-200">
                       {h.wins}-{h.losses} (#{h.regularRank})
                     </span>
-                    <span className="col-span-2 font-mono-code font-bold text-[#E5B94C]">
+                    <span className="col-span-2 font-mono-code font-bold text-[#F5B731]">
                       {h.mplFinish}
                     </span>
-                    <span className="col-span-3 text-right font-mono-code text-zinc-300">
+                    <span className="col-span-3 text-right font-mono-code text-slate-200">
                       {h.intlSummary}
                     </span>
                   </div>
