@@ -33,6 +33,14 @@ const LANE_ICONS: Record<Role, string> = {
   ROAM: '/logos/lanes/ROAM.webp',
 };
 
+const ROLE_LEGEND: { role: Role; label: string; color: string }[] = [
+  { role: 'EXP', label: 'EXP', color: '#F97316' },
+  { role: 'JGL', label: 'Jungle', color: '#22C55E' },
+  { role: 'MID', label: 'Mid', color: '#A78BFA' },
+  { role: 'GOLD', label: 'Gold', color: '#F5B731' },
+  { role: 'ROAM', label: 'Roam', color: '#38BDF8' },
+];
+
 // Mirror Blue-side coordinate to Red-side across the river diagonal (x <-> y)
 function mirrorSide(p: Vec2): Vec2 {
   return [p[1], p[0]];
@@ -47,20 +55,20 @@ function easeInOutCubic(t: number): number {
   return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
-// 3 turrets per lane for Blue side (bottom-left base at 11,89); mirrored for Red (89,11)
+// 3 diamond turrets per lane for Blue side (base at 12.5, 87.5); mirrored for Red (87.5, 12.5)
 const BLUE_TURRETS: { id: string; pos: Vec2; tier: 1 | 2 | 3 }[] = [
-  // EXP Lane (top-left edge going up)
-  { id: 'b-exp-1', pos: [11, 31], tier: 1 },
-  { id: 'b-exp-2', pos: [11, 51], tier: 2 },
-  { id: 'b-exp-3', pos: [11, 71], tier: 3 },
+  // EXP Lane (left edge going up)
+  { id: 'b-exp-1', pos: [7.5, 31], tier: 1 },
+  { id: 'b-exp-2', pos: [7.5, 50], tier: 2 },
+  { id: 'b-exp-3', pos: [7.5, 69], tier: 3 },
   // MID Lane (diagonal)
-  { id: 'b-mid-1', pos: [38, 62], tier: 1 },
-  { id: 'b-mid-2', pos: [28, 72], tier: 2 },
-  { id: 'b-mid-3', pos: [19, 81], tier: 3 },
+  { id: 'b-mid-1', pos: [39.5, 60.5], tier: 1 },
+  { id: 'b-mid-2', pos: [30.5, 69.5], tier: 2 },
+  { id: 'b-mid-3', pos: [21.5, 78.5], tier: 3 },
   // GOLD Lane (bottom edge going right)
-  { id: 'b-gold-1', pos: [69, 89], tier: 1 },
-  { id: 'b-gold-2', pos: [49, 89], tier: 2 },
-  { id: 'b-gold-3', pos: [29, 89], tier: 3 },
+  { id: 'b-gold-1', pos: [69, 92.5], tier: 1 },
+  { id: 'b-gold-2', pos: [50, 92.5], tier: 2 },
+  { id: 'b-gold-3', pos: [31, 92.5], tier: 3 },
 ];
 
 const RED_TURRETS = BLUE_TURRETS.map((t) => ({
@@ -69,26 +77,40 @@ const RED_TURRETS = BLUE_TURRETS.map((t) => ({
   tier: t.tier,
 }));
 
-// Authentic starting/laning positions (Blue = bottom-left, Red = mirrored top-right)
+// Subtle jungle camp markers (4 per side)
+const JUNGLE_CAMPS: Vec2[] = [
+  [23.5, 45.5],
+  [26.5, 61.5],
+  [37.5, 73.5],
+  [53.5, 78.5],
+  [45.5, 23.5],
+  [61.5, 26.5],
+  [73.5, 37.5],
+  [78.5, 53.5],
+];
+
+// Clean laning positions along the chamfered MLBB lanes
 const BLUE_LANING: Record<Role, Vec2> = {
-  EXP: [17, 22],
-  JGL: [29, 55],
-  MID: [42, 57],
-  GOLD: [74, 84],
-  ROAM: [63, 77],
+  EXP: [9, 15],
+  JGL: [31, 56],
+  MID: [45, 55],
+  GOLD: [86, 89],
+  ROAM: [74, 87],
 };
 
 interface SceneTarget {
   bluePos: Record<Role, Vec2>;
   redPos: Record<Role, Vec2>;
   cameraCenter: Vec2;
-  cameraSize: number; // 100 = full map, ~60 = zoomed on action
+  cameraSize: number; // 100 = full map, ~64 = slowmo zoom
+  isSlowmo: boolean;
   focusPoint: Vec2;
   lordPos: Vec2 | null;
   deadBlueRoles: Role[];
   deadRedRoles: Role[];
-  brokenBlueTiers: number; // 0..3
-  brokenRedTiers: number; // 0..3
+  highlightRole: { side: 'USER' | 'OPP'; role: Role } | null;
+  brokenBlueTiers: number;
+  brokenRedTiers: number;
   pulseColor: string;
 }
 
@@ -110,13 +132,15 @@ function buildSceneTarget(
       redPos: redLaning,
       cameraCenter: [50, 50],
       cameraSize: 100,
+      isSlowmo: false,
       focusPoint: [50, 50],
       lordPos: null,
       deadBlueRoles: [],
       deadRedRoles: [],
+      highlightRole: null,
       brokenBlueTiers: 0,
       brokenRedTiers: 0,
-      pulseColor: '#38BDF8',
+      pulseColor: '#5CE1FF',
     };
   }
 
@@ -125,175 +149,191 @@ function buildSceneTarget(
     event.tag === 'TURTLE' || event.tag === 'LORD'
       ? '#F5B731'
       : userFav
-        ? '#38BDF8'
-        : '#F43F5E';
+        ? '#5CE1FF'
+        : '#FB7185';
 
+  // FIRST BLOOD: Authentic full-map spread with Gold/Bot lane gank (just like EVOS reference!)
   if (event.tag === 'FIRST BLOOD') {
     return {
       bluePos: {
-        EXP: [16, 20],
-        JGL: [45, 51],
-        MID: [48, 52],
-        GOLD: [75, 84],
-        ROAM: [47, 56],
+        EXP: [9, 15],
+        JGL: [85, 86],
+        MID: [45, 54],
+        GOLD: [90, 91],
+        ROAM: [77, 89],
       },
       redPos: {
-        EXP: [21, 15],
-        JGL: [54, 46],
-        MID: [51, 48],
-        GOLD: [84, 75],
-        ROAM: [56, 49],
+        EXP: [16, 8],
+        JGL: [77, 52],
+        MID: [53, 46],
+        GOLD: [92, 83],
+        ROAM: [89, 77],
       },
       cameraCenter: [50, 50],
-      cameraSize: 78,
-      focusPoint: [50, 50],
+      cameraSize: 100,
+      isSlowmo: false,
+      focusPoint: [88, 85],
       lordPos: null,
-      deadBlueRoles: userFav ? [] : ['MID'],
-      deadRedRoles: userFav ? ['MID'] : [],
+      deadBlueRoles: userFav ? [] : ['GOLD'],
+      deadRedRoles: userFav ? ['GOLD'] : [],
+      highlightRole: { side: userFav ? 'USER' : 'OPP', role: 'JGL' },
       brokenBlueTiers: 0,
       brokenRedTiers: 0,
       pulseColor,
     };
   }
 
+  // TURTLE: Rotation to Turtle Pit (30.5, 30.5) while Gold Laners hold bot
   if (event.tag === 'TURTLE') {
     const isSecond = eventIndex >= 2;
     return {
       bluePos: {
-        EXP: [24, 26],
-        JGL: [29, 32],
-        MID: [33, 36],
-        GOLD: isSecond ? [40, 44] : [75, 84],
-        ROAM: [26, 35],
+        EXP: [19, 24],
+        JGL: [27, 33],
+        MID: [35, 39],
+        GOLD: isSecond ? [46, 48] : [82, 91],
+        ROAM: [25, 42],
       },
       redPos: {
-        EXP: [34, 24],
-        JGL: [33, 29],
-        MID: [38, 32],
-        GOLD: isSecond ? [45, 38] : [84, 74],
-        ROAM: [36, 27],
+        EXP: [34, 17],
+        JGL: [34, 28],
+        MID: [42, 31],
+        GOLD: isSecond ? [53, 41] : [91, 82],
+        ROAM: [39, 23],
       },
-      cameraCenter: [34, 34],
-      cameraSize: 66,
-      focusPoint: [30, 30],
+      cameraCenter: [36, 36],
+      cameraSize: isSecond ? 78 : 88,
+      isSlowmo: false,
+      focusPoint: [30.5, 30.5],
       lordPos: null,
       deadBlueRoles: userFav ? [] : ['JGL'],
       deadRedRoles: userFav ? ['JGL'] : [],
+      highlightRole: { side: userFav ? 'USER' : 'OPP', role: 'JGL' },
       brokenBlueTiers: isSecond && !userFav ? 1 : 0,
       brokenRedTiers: isSecond && userFav ? 1 : 0,
       pulseColor,
     };
   }
 
+  // TEAMFIGHT: Slowmo zoom on River/Mid clash with clean spacing & sequential kill drops
   if (event.tag === 'TEAMFIGHT') {
     return {
       bluePos: {
-        EXP: [38, 46],
-        JGL: [45, 41],
-        MID: [37, 57],
-        GOLD: [45, 62],
+        EXP: [36, 45],
+        JGL: [45, 39],
+        MID: [36, 58],
+        GOLD: [46, 63],
         ROAM: [49, 51],
       },
       redPos: {
-        EXP: [54, 41],
-        JGL: [58, 49],
-        MID: [62, 39],
-        GOLD: [65, 50],
-        ROAM: [54, 57],
+        EXP: [56, 39],
+        JGL: [61, 49],
+        MID: [65, 37],
+        GOLD: [68, 52],
+        ROAM: [57, 58],
       },
-      cameraCenter: [51, 50],
-      cameraSize: 64,
-      focusPoint: [51, 50],
+      cameraCenter: [52, 50],
+      cameraSize: 66,
+      isSlowmo: true,
+      focusPoint: [52, 50],
       lordPos: null,
       deadBlueRoles: userFav ? ['ROAM'] : ['MID', 'GOLD', 'JGL'],
       deadRedRoles: userFav ? ['MID', 'GOLD', 'JGL'] : ['ROAM'],
+      highlightRole: { side: userFav ? 'USER' : 'OPP', role: 'GOLD' },
       brokenBlueTiers: userFav ? 1 : 2,
       brokenRedTiers: userFav ? 2 : 1,
       pulseColor,
     };
   }
 
+  // LORD: Slowmo zoom on Lord Pit (69.5, 69.5) + marching Lord crown
   if (event.tag === 'LORD') {
     return {
       bluePos: {
-        EXP: [56, 66],
+        EXP: [56, 65],
         JGL: [64, 71],
-        MID: [57, 78],
-        GOLD: [68, 82],
-        ROAM: [63, 60],
+        MID: [56, 79],
+        GOLD: [68, 84],
+        ROAM: [63, 58],
       },
       redPos: {
-        EXP: [74, 59],
-        JGL: [75, 69],
-        MID: [83, 63],
-        GOLD: [83, 75],
-        ROAM: [74, 79],
+        EXP: [75, 58],
+        JGL: [77, 68],
+        MID: [85, 61],
+        GOLD: [86, 75],
+        ROAM: [76, 80],
       },
       cameraCenter: [70, 70],
-      cameraSize: 62,
-      focusPoint: [70, 70],
-      lordPos: userFav ? [71, 53] : [53, 71],
+      cameraSize: 66,
+      isSlowmo: true,
+      focusPoint: [69.5, 69.5],
+      lordPos: userFav ? [71, 51] : [51, 71],
       deadBlueRoles: userFav ? [] : ['JGL', 'ROAM'],
       deadRedRoles: userFav ? ['JGL', 'ROAM'] : [],
+      highlightRole: { side: userFav ? 'USER' : 'OPP', role: 'JGL' },
       brokenBlueTiers: userFav ? 1 : 2,
       brokenRedTiers: userFav ? 2 : 1,
       pulseColor,
     };
   }
 
-  // VICTORY — Base Siege & Crystal Shatter
+  // VICTORY: Final Base Siege with clean spacing
   if (userFav) {
     return {
       bluePos: {
-        EXP: [78, 17],
-        JGL: [83, 19],
-        MID: [76, 24],
-        GOLD: [81, 27],
-        ROAM: [85, 14],
+        EXP: [72, 14],
+        JGL: [80, 21],
+        MID: [72, 28],
+        GOLD: [81, 32],
+        ROAM: [86, 25],
       },
       redPos: {
-        EXP: [86, 13],
-        JGL: [89, 16],
-        MID: [84, 12],
-        GOLD: [91, 11],
-        ROAM: [87, 17],
+        EXP: [86, 9],
+        JGL: [92, 16],
+        MID: [81, 10],
+        GOLD: [92, 24],
+        ROAM: [88, 17],
       },
-      cameraCenter: [76, 24],
-      cameraSize: 56,
-      focusPoint: [89, 11],
-      lordPos: [82, 18],
+      cameraCenter: [78, 22],
+      cameraSize: 62,
+      isSlowmo: true,
+      focusPoint: [87.5, 12.5],
+      lordPos: [79, 15],
       deadBlueRoles: [],
       deadRedRoles: ['EXP', 'JGL', 'MID', 'ROAM'],
+      highlightRole: { side: 'USER', role: 'GOLD' },
       brokenBlueTiers: 1,
       brokenRedTiers: 3,
-      pulseColor: '#10B981',
+      pulseColor: '#5CE1FF',
     };
   }
 
   return {
     bluePos: {
-      EXP: [14, 87],
-      JGL: [11, 84],
-      MID: [16, 88],
-      GOLD: [9, 89],
-      ROAM: [13, 83],
+      EXP: [14, 91],
+      JGL: [8, 84],
+      MID: [19, 90],
+      GOLD: [8, 76],
+      ROAM: [12, 83],
     },
     redPos: {
-      EXP: [22, 83],
-      JGL: [17, 81],
-      MID: [24, 76],
-      GOLD: [19, 73],
-      ROAM: [15, 86],
+      EXP: [28, 86],
+      JGL: [20, 79],
+      MID: [28, 72],
+      GOLD: [19, 68],
+      ROAM: [14, 75],
     },
-    cameraCenter: [24, 76],
-    cameraSize: 56,
-    focusPoint: [11, 89],
-    lordPos: [18, 82],
+    cameraCenter: [22, 78],
+    cameraSize: 62,
+    isSlowmo: true,
+    focusPoint: [12.5, 87.5],
+    lordPos: [21, 85],
     deadBlueRoles: ['EXP', 'JGL', 'MID', 'ROAM'],
     deadRedRoles: [],
+    highlightRole: { side: 'OPP', role: 'GOLD' },
     brokenBlueTiers: 3,
     brokenRedTiers: 1,
-    pulseColor: '#F43F5E',
+    pulseColor: '#FB7185',
   };
 }
 
@@ -304,7 +344,6 @@ export function TacticalMinimap({
   opponentShort,
   lineup,
   opponentRoster,
-  game,
   activeEvent,
   eventIndex,
   isLive,
@@ -331,7 +370,7 @@ export function TacticalMinimap({
     }
 
     const durationMs =
-      speedMode === '4x' ? 140 : speedMode === '2x' ? 300 : 560;
+      speedMode === '4x' ? 140 : speedMode === '2x' ? 300 : 580;
     const start = performance.now();
     setAnimProgress(0);
 
@@ -353,14 +392,14 @@ export function TacticalMinimap({
   const to = currentTargetRef.current;
   const u = animProgress;
 
-  // Dynamic smooth camera zoom viewBox
+  // Smooth camera zoom viewBox
   const camX = lerp(from.cameraCenter[0], to.cameraCenter[0], u);
   const camY = lerp(from.cameraCenter[1], to.cameraCenter[1], u);
   const camSize = lerp(from.cameraSize, to.cameraSize, u);
   const vbX = Math.max(0, Math.min(100 - camSize, camX - camSize / 2));
   const vbY = Math.max(0, Math.min(100 - camSize, camY - camSize / 2));
 
-  // Sequential kill drops: dead markers appear one by one across the second half of the animation
+  // Sequential kill drops across second half of transition
   const blueDeadCount = Math.floor(
     Math.max(0, (u - 0.25) / 0.75) * to.deadBlueRoles.length + 0.99,
   );
@@ -374,436 +413,487 @@ export function TacticalMinimap({
     u >= 0.3 ? to.deadRedRoles.slice(0, redDeadCount) : [],
   );
 
-  const pulseRadius = 3 + u * 11;
+  const pulseRadius = 2.5 + u * 9.5;
   const pulseOpacity = Math.max(0, (1 - u) * 0.85);
 
   const oppByRole = useMemo(() => {
     const map = {} as Record<Role, string>;
     for (const role of ROLES) {
       map[role] =
-        opponentRoster.find((p) => p.role === role)?.ign ?? `${opponentShort}`;
+        opponentRoster.find((p) => p.role === role)?.ign ?? opponentShort;
     }
     return map;
   }, [opponentRoster, opponentShort]);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#070D19] overflow-hidden">
-      {/* Compact Tactical Map Header */}
-      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#0A1222] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-2 font-mono-code">
-          <span className="inline-flex items-center gap-1.5 font-bold text-white">
-            <span className="w-2 h-2 rounded-full bg-sky-400" />
+    <div className="space-y-2">
+      {/* Clean EVOS-Style Map Caption Bar (Clock + Slowmo + Team Color Dots) */}
+      <div className="flex items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2.5">
+          <span className="font-display text-2xl font-black tracking-wide text-white leading-none tabular-nums">
+            {activeEvent
+              ? `G${activeEvent.gameNumber} · ${activeEvent.minute}`
+              : 'G1 · 00:00'}
+          </span>
+          {to.isSlowmo && (
+            <span className="px-2 py-0.5 rounded-md bg-[#F5B731]/15 border border-[#F5B731]/40 font-mono-code text-[10px] font-bold uppercase text-[#F5B731]">
+              Slowmo
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 font-mono-code text-[11px]">
+          <span className="inline-flex items-center gap-1.5 font-bold text-[#5CE1FF]">
+            <span className="w-2 h-2 rounded-full bg-[#5CE1FF]" />
             {teamShort}
           </span>
-          <span className="text-slate-600">vs</span>
-          <span className="inline-flex items-center gap-1.5 font-bold text-slate-300">
-            <span className="w-2 h-2 rounded-full bg-rose-500" />
+          <span className="inline-flex items-center gap-1.5 font-bold text-[#FB7185]">
+            <span className="w-2 h-2 rounded-full bg-[#FB7185]" />
             {opponentShort}
           </span>
         </div>
-
-        <div className="flex items-center gap-2 font-mono-code text-[10px]">
-          {activeEvent && (
-            <span className="text-slate-300 font-bold">
-              G{activeEvent.gameNumber} · {activeEvent.minute}
-            </span>
-          )}
-          {game && (
-            <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-300">
-              {activeEvent?.tag ?? 'LANING'}
-            </span>
-          )}
-        </div>
       </div>
 
-      {/* Schematic 2D Vector MLBB Map (Square Tactical Minimap, zero empty sidebars!) */}
-      <div className="relative w-full bg-[#070E1C] flex justify-center py-1.5">
-        <div className="w-full max-w-[360px] aspect-square">
-          <svg
-            viewBox={`${vbX.toFixed(2)} ${vbY.toFixed(2)} ${camSize.toFixed(2)} ${camSize.toFixed(2)}`}
-            preserveAspectRatio="xMidYMid meet"
-            className="w-full h-full block select-none rounded-lg"
-            role="img"
-            aria-label={`Peta taktis 2D ${teamName} vs ${opponentName}`}
-          >
+      {/* EVOS-Style Square Schematic Vector MLBB Minimap */}
+      <div className="w-full max-w-[440px] mx-auto aspect-square">
+        <svg
+          viewBox={`${vbX.toFixed(2)} ${vbY.toFixed(2)} ${camSize.toFixed(2)} ${camSize.toFixed(2)}`}
+          preserveAspectRatio="xMidYMid meet"
+          className="w-full h-full block select-none rounded-2xl overflow-hidden"
+          role="img"
+          aria-label={`Peta pertandingan 2D ${teamName} vs ${opponentName}`}
+        >
           <defs>
-            <radialGradient id="blueBaseGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id="redBaseGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#F43F5E" stopOpacity="0" />
-            </radialGradient>
+            <clipPath id="mplMapClip">
+              <rect x="0.5" y="0.5" width="99" height="99" rx="4" />
+            </clipPath>
           </defs>
 
-          {/* Tactical Arena Ground */}
-          <rect x="0" y="0" width="100" height="100" fill="#080F1E" rx="2" />
+          <g clipPath="url(#mplMapClip)">
+            {/* Clean Dark Navy Map Ground */}
+            <rect x="0" y="0" width="100" height="100" fill="#0B1325" />
 
-          {/* Subtle Jungle Quadrants */}
-          <polygon points="18,22 44,22 22,44" fill="#0D192F" />
-          <polygon points="56,78 78,56 78,78" fill="#0D192F" />
-          <polygon points="24,62 45,82 24,82" fill="#0C172B" />
-          <polygon points="55,18 76,18 76,38" fill="#0C172B" />
+            {/* Subtle Diagonal Side Half Tints (Cyan bottom-left, Coral top-right) */}
+            <polygon points="0,0 100,100 0,100" fill="#5CE1FF" opacity="0.035" />
+            <polygon points="0,0 100,0 100,100" fill="#FB7185" opacity="0.035" />
 
-          {/* Diagonal River */}
-          <path
-            d="M 16 16 Q 50 50 84 84"
-            stroke="#133054"
-            strokeWidth="7.5"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <path
-            d="M 16 16 Q 50 50 84 84"
-            stroke="#1E4B7A"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            fill="none"
-            opacity="0.55"
-          />
-
-          {/* 3 Official Lanes: EXP (Top-Left), MID (Diagonal), GOLD (Bottom-Right) */}
-          {/* EXP Lane */}
-          <path
-            d="M 11 85 L 11 14 Q 11 11 14 11 L 85 11"
-            stroke="#1B2B47"
-            strokeWidth="5.2"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          {/* GOLD Lane */}
-          <path
-            d="M 15 89 L 86 89 Q 89 89 89 86 L 89 15"
-            stroke="#1B2B47"
-            strokeWidth="5.2"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          {/* MID Lane */}
-          <path
-            d="M 15 85 L 85 15"
-            stroke="#1B2B47"
-            strokeWidth="4.6"
-            strokeLinecap="round"
-            fill="none"
-          />
-
-          {/* Subtle Lane Watermarks */}
-          <text
-            x="16"
-            y="8.5"
-            fill="#475569"
-            fontSize="2.7"
-            fontWeight="700"
-            fontFamily="monospace"
-          >
-            EXP LANE
-          </text>
-          <text
-            x="70"
-            y="95.2"
-            fill="#475569"
-            fontSize="2.7"
-            fontWeight="700"
-            fontFamily="monospace"
-          >
-            GOLD LANE
-          </text>
-
-          {/* Turtle Pit (EXP-side river) */}
-          <g>
-            <circle
-              cx="30"
-              cy="30"
-              r="4.2"
-              fill="#0B1B30"
-              stroke={activeEvent?.tag === 'TURTLE' ? '#F5B731' : '#334155'}
-              strokeWidth={activeEvent?.tag === 'TURTLE' ? '0.9' : '0.5'}
+            {/* Corner-to-Corner Diagonal River */}
+            <line
+              x1="-4"
+              y1="-4"
+              x2="104"
+              y2="104"
+              stroke="#123A58"
+              strokeWidth="8.2"
+              opacity="0.72"
             />
+
+            {/* 8 Subtle Jungle Camp Dots */}
+            {JUNGLE_CAMPS.map(([cx, cy], i) => (
+              <circle
+                key={i}
+                cx={cx}
+                cy={cy}
+                r="0.85"
+                fill="#476086"
+                opacity="0.65"
+              />
+            ))}
+
+            {/* Chamfered Octagonal Outer Lanes (EXP & GOLD) + Diagonal MID Lane */}
+            <path
+              d="M 12.5 87.5 L 7.5 72 L 7.5 16 L 16 7.5 L 72 7.5 L 87.5 12.5 L 92.5 28 L 92.5 84 L 84 92.5 L 28 92.5 Z"
+              fill="none"
+              stroke="#31466A"
+              strokeWidth="2.3"
+              strokeLinejoin="round"
+            />
+            <line
+              x1="12.5"
+              y1="87.5"
+              x2="87.5"
+              y2="12.5"
+              stroke="#31466A"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+            />
+
+            {/* Clean Edge Lane Labels (Vertical EXP LANE left, Horizontal GOLD LANE bottom) */}
             <text
-              x="30"
-              y="30.9"
+              x="3.1"
+              y="50"
               textAnchor="middle"
-              fill={activeEvent?.tag === 'TURTLE' ? '#F5B731' : '#64748B'}
-              fontSize="2.3"
-              fontWeight="800"
+              fill="#94A3B8"
+              fontSize="2.2"
+              fontWeight="700"
+              letterSpacing="0.35"
+              fontFamily="monospace"
+              transform="rotate(-90 3.1 50)"
+            >
+              EXP LANE
+            </text>
+            <text
+              x="50"
+              y="97.8"
+              textAnchor="middle"
+              fill="#94A3B8"
+              fontSize="2.2"
+              fontWeight="700"
+              letterSpacing="0.35"
               fontFamily="monospace"
             >
-              T
+              GOLD LANE
             </text>
-          </g>
 
-          {/* Lord Pit (GOLD-side river) */}
-          <g>
-            <circle
-              cx="70"
-              cy="70"
-              r="4.5"
-              fill="#0B1B30"
-              stroke={activeEvent?.tag === 'LORD' ? '#F5B731' : '#334155'}
-              strokeWidth={activeEvent?.tag === 'LORD' ? '1' : '0.5'}
-            />
-            <text
-              x="70"
-              y="71"
-              textAnchor="middle"
-              fill={activeEvent?.tag === 'LORD' ? '#F5B731' : '#64748B'}
-              fontSize="2.5"
-              fontWeight="800"
-              fontFamily="monospace"
-            >
-              L
-            </text>
-          </g>
-
-          {/* Base Glows & Nexuses */}
-          <circle cx="11" cy="89" r="10" fill="url(#blueBaseGlow)" />
-          <circle cx="89" cy="11" r="10" fill="url(#redBaseGlow)" />
-
-          {/* Blue Base */}
-          <polygon
-            points="11,84.5 15.5,89 11,93.5 6.5,89"
-            fill={
-              activeEvent?.tag === 'VICTORY' && activeEvent.side === 'OPP'
-                ? '#1E293B'
-                : '#0EA5E9'
-            }
-            stroke="#BAE6FD"
-            strokeWidth="0.7"
-          />
-
-          {/* Red Base */}
-          <polygon
-            points="89,6.5 93.5,11 89,15.5 84.5,11"
-            fill={
-              activeEvent?.tag === 'VICTORY' && activeEvent.side === 'USER'
-                ? '#1E293B'
-                : '#E11D48'
-            }
-            stroke="#FECDD3"
-            strokeWidth="0.7"
-          />
-
-          {/* Blue Turrets */}
-          {BLUE_TURRETS.map((t) => {
-            const alive = t.tier > to.brokenBlueTiers;
-            return (
-              <rect
-                key={t.id}
-                x={t.pos[0] - 1.3}
-                y={t.pos[1] - 1.3}
-                width="2.6"
-                height="2.6"
-                rx="0.5"
-                fill={alive ? '#38BDF8' : '#1E293B'}
-                stroke={alive ? '#E0F2FE' : '#334155'}
-                strokeWidth="0.4"
-                opacity={alive ? 0.95 : 0.45}
-              />
-            );
-          })}
-
-          {/* Red Turrets */}
-          {RED_TURRETS.map((t) => {
-            const alive = t.tier > to.brokenRedTiers;
-            return (
-              <rect
-                key={t.id}
-                x={t.pos[0] - 1.3}
-                y={t.pos[1] - 1.3}
-                width="2.6"
-                height="2.6"
-                rx="0.5"
-                fill={alive ? '#F43F5E' : '#1E293B'}
-                stroke={alive ? '#FFE4E6' : '#334155'}
-                strokeWidth="0.4"
-                opacity={alive ? 0.95 : 0.45}
-              />
-            );
-          })}
-
-          {/* Event Focus Shockwave Ring */}
-          {activeEvent && (
+            {/* TURTLE PIT (Top-Left River, Dashed Circle + Turtle Silhouette) */}
             <g>
+              <circle
+                cx="30.5"
+                cy="30.5"
+                r="4.7"
+                fill="#11223D"
+                stroke={activeEvent?.tag === 'TURTLE' ? '#F5B731' : '#3C547A'}
+                strokeWidth={activeEvent?.tag === 'TURTLE' ? '0.65' : '0.45'}
+                strokeDasharray="1.3 1.1"
+              />
+              {/* Crisp minimal Turtle shell + head icon */}
+              <ellipse
+                cx="30.2"
+                cy="30.6"
+                rx="2.0"
+                ry="1.35"
+                fill={activeEvent?.tag === 'TURTLE' ? '#F5B731' : '#3F5678'}
+              />
+              <circle
+                cx="32.7"
+                cy="30.3"
+                r="0.65"
+                fill={activeEvent?.tag === 'TURTLE' ? '#F5B731' : '#3F5678'}
+              />
+              <text
+                x="30.5"
+                y="24.2"
+                textAnchor="middle"
+                fill={activeEvent?.tag === 'TURTLE' ? '#F5B731' : '#94A3B8'}
+                fontSize="2.1"
+                fontWeight="700"
+                letterSpacing="0.35"
+                fontFamily="monospace"
+              >
+                TURTLE
+              </text>
+            </g>
+
+            {/* LORD PIT (Bottom-Right River, Dashed Circle + Crown Icon) */}
+            <g>
+              <circle
+                cx="69.5"
+                cy="69.5"
+                r="4.7"
+                fill="#11223D"
+                stroke={activeEvent?.tag === 'LORD' ? '#F5B731' : '#3C547A'}
+                strokeWidth={activeEvent?.tag === 'LORD' ? '0.65' : '0.45'}
+                strokeDasharray="1.3 1.1"
+              />
+              {/* Crisp minimal Crown silhouette */}
+              <path
+                d="M 67.3 71.1 L 67.6 68.4 L 68.7 69.6 L 69.5 67.8 L 70.3 69.6 L 71.4 68.4 L 71.7 71.1 Z"
+                fill={activeEvent?.tag === 'LORD' ? '#F5B731' : '#3F5678'}
+              />
+              <text
+                x="69.5"
+                y="77.2"
+                textAnchor="middle"
+                fill={activeEvent?.tag === 'LORD' ? '#F5B731' : '#94A3B8'}
+                fontSize="2.1"
+                fontWeight="700"
+                letterSpacing="0.35"
+                fontFamily="monospace"
+              >
+                LORD
+              </text>
+            </g>
+
+            {/* 9 Blue Diamond Turrets */}
+            {BLUE_TURRETS.map((t) => {
+              const alive = t.tier > to.brokenBlueTiers;
+              return (
+                <rect
+                  key={t.id}
+                  x={t.pos[0] - 1.2}
+                  y={t.pos[1] - 1.2}
+                  width="2.4"
+                  height="2.4"
+                  rx="0.25"
+                  transform={`rotate(45 ${t.pos[0]} ${t.pos[1]})`}
+                  fill={alive ? '#5CE1FF' : '#1E293B'}
+                  stroke="#071020"
+                  strokeWidth="0.45"
+                  opacity={alive ? 1 : 0.4}
+                />
+              );
+            })}
+
+            {/* 9 Red Diamond Turrets */}
+            {RED_TURRETS.map((t) => {
+              const alive = t.tier > to.brokenRedTiers;
+              return (
+                <rect
+                  key={t.id}
+                  x={t.pos[0] - 1.2}
+                  y={t.pos[1] - 1.2}
+                  width="2.4"
+                  height="2.4"
+                  rx="0.25"
+                  transform={`rotate(45 ${t.pos[0]} ${t.pos[1]})`}
+                  fill={alive ? '#FB7185' : '#1E293B'}
+                  stroke="#071020"
+                  strokeWidth="0.45"
+                  opacity={alive ? 1 : 0.4}
+                />
+              );
+            })}
+
+            {/* Blue Diamond Base Core (12.5, 87.5) */}
+            <rect
+              x="10.1"
+              y="85.1"
+              width="4.8"
+              height="4.8"
+              rx="0.4"
+              transform="rotate(45 12.5 87.5)"
+              fill={
+                activeEvent?.tag === 'VICTORY' && activeEvent.side === 'OPP'
+                  ? '#1E293B'
+                  : '#5CE1FF'
+              }
+              stroke="#071020"
+              strokeWidth="0.65"
+            />
+
+            {/* Red Diamond Base Core (87.5, 12.5) */}
+            <rect
+              x="85.1"
+              y="10.1"
+              width="4.8"
+              height="4.8"
+              rx="0.4"
+              transform="rotate(45 87.5 12.5)"
+              fill={
+                activeEvent?.tag === 'VICTORY' && activeEvent.side === 'USER'
+                  ? '#1E293B'
+                  : '#FB7185'
+              }
+              stroke="#071020"
+              strokeWidth="0.65"
+            />
+
+            {/* Event Impact Shockwave Ring */}
+            {activeEvent && (
               <circle
                 cx={to.focusPoint[0]}
                 cy={to.focusPoint[1]}
                 r={pulseRadius}
                 fill="none"
                 stroke={to.pulseColor}
-                strokeWidth="0.9"
+                strokeWidth="0.7"
                 opacity={pulseOpacity}
               />
-              <circle
-                cx={to.focusPoint[0]}
-                cy={to.focusPoint[1]}
-                r={Math.max(1.5, pulseRadius * 0.45)}
-                fill={to.pulseColor}
-                opacity={pulseOpacity * 0.25}
-              />
-            </g>
-          )}
+            )}
 
-          {/* Marching Lord Token during Lord Push / Siege */}
-          {to.lordPos && (
-            <g
-              transform={`translate(${lerp(from.lordPos?.[0] ?? 70, to.lordPos[0], u)}, ${lerp(from.lordPos?.[1] ?? 70, to.lordPos[1], u)})`}
-            >
-              <circle
-                cx="0"
-                cy="0"
-                r="3.6"
-                fill="#F5B731"
-                stroke="#FEF3C7"
-                strokeWidth="0.8"
-              />
-              <text
-                x="0"
-                y="1"
-                textAnchor="middle"
-                fill="#090D16"
-                fontSize="2.5"
-                fontWeight="900"
-                fontFamily="monospace"
-              >
-                LORD
-              </text>
-            </g>
-          )}
-
-          {/* 5 Opponent (Red) Players */}
-          {ROLES.map((role) => {
-            const x = lerp(from.redPos[role][0], to.redPos[role][0], u);
-            const y = lerp(from.redPos[role][1], to.redPos[role][1], u);
-            const isDead = activeDeadRed.has(role);
-            return (
+            {/* Marching Golden Lord Crown */}
+            {to.lordPos && (
               <g
-                key={`red-${role}`}
-                transform={`translate(${x.toFixed(2)}, ${y.toFixed(2)})`}
-                opacity={isDead ? 0.4 : 1}
+                transform={`translate(${lerp(from.lordPos?.[0] ?? 69.5, to.lordPos[0], u)}, ${lerp(from.lordPos?.[1] ?? 69.5, to.lordPos[1], u)})`}
               >
                 <circle
                   cx="0"
                   cy="0"
-                  r="3.2"
-                  fill="#250D17"
-                  stroke="#F43F5E"
-                  strokeWidth="0.85"
+                  r="3.1"
+                  fill="#F5B731"
+                  stroke="#071020"
+                  strokeWidth="0.6"
                 />
-                {isDead ? (
+                <path
+                  d="M -1.6 1.2 L -1.3 -1.0 L -0.5 0 L 0 -1.4 L 0.5 0 L 1.3 -1.0 L 1.6 1.2 Z"
+                  fill="#071020"
+                />
+              </g>
+            )}
+
+            {/* 5 Opponent (Red) Player Tokens — Solid Coral Circles + Dark Official Role Glyph */}
+            {ROLES.map((role) => {
+              const x = lerp(from.redPos[role][0], to.redPos[role][0], u);
+              const y = lerp(from.redPos[role][1], to.redPos[role][1], u);
+              const isDead = activeDeadRed.has(role);
+              const isHighlighted =
+                to.highlightRole?.side === 'OPP' &&
+                to.highlightRole.role === role;
+              return (
+                <g
+                  key={`red-${role}`}
+                  transform={`translate(${x.toFixed(2)}, ${y.toFixed(2)})`}
+                >
+                  {isHighlighted && !isDead && (
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="3.9"
+                      fill="none"
+                      stroke="#F5B731"
+                      strokeWidth="0.7"
+                      opacity="0.85"
+                    />
+                  )}
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="2.45"
+                    fill={isDead ? '#111827' : '#FB7185'}
+                    stroke={isDead ? '#FB7185' : '#071020'}
+                    strokeWidth={isDead ? '0.65' : '0.55'}
+                  />
+                  {isDead ? (
+                    <path
+                      d="M -1 -1 L 1 1 M 1 -1 L -1 1"
+                      stroke="#FFFFFF"
+                      strokeWidth="0.7"
+                      strokeLinecap="round"
+                    />
+                  ) : (
+                    <image
+                      href={LANE_ICONS[role]}
+                      x="-1.65"
+                      y="-1.65"
+                      width="3.3"
+                      height="3.3"
+                      style={{ filter: 'brightness(0)' }}
+                    />
+                  )}
                   <text
                     x="0"
-                    y="1.2"
+                    y={y < 14 ? 5.1 : -3.4}
                     textAnchor="middle"
-                    fill="#FDA4AF"
-                    fontSize="3.4"
-                    fontWeight="900"
-                  >
-                    ✕
-                  </text>
-                ) : (
-                  <image
-                    href={LANE_ICONS[role]}
-                    x="-2.1"
-                    y="-2.1"
-                    width="4.2"
-                    height="4.2"
+                    fill={isDead ? '#94A3B8' : '#F8FAFC'}
+                    fontSize="2.35"
+                    fontWeight="700"
+                    fontFamily="sans-serif"
                     style={{
-                      filter: 'hue-rotate(135deg) saturate(2) brightness(1.1)',
+                      paintOrder: 'stroke',
+                      stroke: '#071020',
+                      strokeWidth: '1.15px',
+                      strokeLinejoin: 'round',
                     }}
-                  />
-                )}
-                <text
-                  x="0"
-                  y="5.6"
-                  textAnchor="middle"
-                  fill="#FDA4AF"
-                  fontSize="2.2"
-                  fontWeight="700"
-                  fontFamily="sans-serif"
-                >
-                  {oppByRole[role]}
-                </text>
-              </g>
-            );
-          })}
+                  >
+                    {oppByRole[role]}
+                  </text>
+                </g>
+              );
+            })}
 
-          {/* 5 User (Blue) Players */}
-          {ROLES.map((role) => {
-            const x = lerp(from.bluePos[role][0], to.bluePos[role][0], u);
-            const y = lerp(from.bluePos[role][1], to.bluePos[role][1], u);
-            const isDead = activeDeadBlue.has(role);
-            return (
-              <g
-                key={`blue-${role}`}
-                transform={`translate(${x.toFixed(2)}, ${y.toFixed(2)})`}
-                opacity={isDead ? 0.4 : 1}
-              >
-                <circle
-                  cx="0"
-                  cy="0"
-                  r="3.4"
-                  fill="#0A1F38"
-                  stroke="#38BDF8"
-                  strokeWidth="0.95"
-                />
-                {isDead ? (
+            {/* 5 User (Blue) Player Tokens — Solid Bright Cyan Circles + Dark Official Role Glyph */}
+            {ROLES.map((role) => {
+              const x = lerp(from.bluePos[role][0], to.bluePos[role][0], u);
+              const y = lerp(from.bluePos[role][1], to.bluePos[role][1], u);
+              const isDead = activeDeadBlue.has(role);
+              const isHighlighted =
+                to.highlightRole?.side === 'USER' &&
+                to.highlightRole.role === role;
+              return (
+                <g
+                  key={`blue-${role}`}
+                  transform={`translate(${x.toFixed(2)}, ${y.toFixed(2)})`}
+                >
+                  {isHighlighted && !isDead && (
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="3.9"
+                      fill="none"
+                      stroke="#F5B731"
+                      strokeWidth="0.75"
+                      opacity="0.9"
+                    />
+                  )}
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="2.45"
+                    fill={isDead ? '#111827' : '#5CE1FF'}
+                    stroke={isDead ? '#5CE1FF' : '#071020'}
+                    strokeWidth={isDead ? '0.65' : '0.55'}
+                  />
+                  {isDead ? (
+                    <path
+                      d="M -1 -1 L 1 1 M 1 -1 L -1 1"
+                      stroke="#FFFFFF"
+                      strokeWidth="0.7"
+                      strokeLinecap="round"
+                    />
+                  ) : (
+                    <image
+                      href={LANE_ICONS[role]}
+                      x="-1.65"
+                      y="-1.65"
+                      width="3.3"
+                      height="3.3"
+                      style={{ filter: 'brightness(0)' }}
+                    />
+                  )}
                   <text
                     x="0"
-                    y="1.2"
+                    y={y > 86 ? -3.4 : 5.1}
                     textAnchor="middle"
-                    fill="#93C5FD"
-                    fontSize="3.4"
-                    fontWeight="900"
+                    fill={isDead ? '#94A3B8' : '#FFFFFF'}
+                    fontSize="2.35"
+                    fontWeight="800"
+                    fontFamily="sans-serif"
+                    style={{
+                      paintOrder: 'stroke',
+                      stroke: '#071020',
+                      strokeWidth: '1.15px',
+                      strokeLinejoin: 'round',
+                    }}
                   >
-                    ✕
+                    {lineup[role].player.ign}
                   </text>
-                ) : (
-                  <image
-                    href={LANE_ICONS[role]}
-                    x="-2.2"
-                    y="-2.2"
-                    width="4.4"
-                    height="4.4"
-                    style={{ filter: 'brightness(1.15) saturate(1.15)' }}
-                  />
-                )}
-                <text
-                  x="0"
-                  y="5.8"
-                  textAnchor="middle"
-                  fill="#E0F2FE"
-                  fontSize="2.3"
-                  fontWeight="800"
-                  fontFamily="sans-serif"
-                >
-                  {lineup[role].player.ign}
-                </text>
-              </g>
-            );
-          })}
-          </svg>
-        </div>
+                </g>
+              );
+            })}
+          </g>
 
-        {/* Bottom-Right Subtle Role Legend */}
-        <div className="pointer-events-none absolute bottom-2 right-2 hidden sm:flex items-center gap-2 px-2 py-1 rounded-lg bg-[#070D19]/85 border border-white/10">
-          {ROLES.map((role) => (
-            <span
-              key={role}
-              className="inline-flex items-center gap-1 font-mono-code text-[9px] text-slate-400"
-            >
-              <img
-                src={LANE_ICONS[role]}
-                alt={role}
-                width={11}
-                height={11}
-                className="w-2.5 h-2.5 object-contain"
-              />
-              {role}
-            </span>
-          ))}
-        </div>
+          {/* Outer Crisp Rounded Border Frame */}
+          <rect
+            x="0.5"
+            y="0.5"
+            width="99"
+            height="99"
+            rx="4"
+            fill="none"
+            stroke="#273957"
+            strokeWidth="0.6"
+          />
+        </svg>
+      </div>
+
+      {/* Clean Centered Bottom Role Legend (EVOS Style) */}
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-0.5">
+        {ROLE_LEGEND.map(({ role, label, color }) => (
+          <span
+            key={role}
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold"
+            style={{ color }}
+          >
+            <img
+              src={LANE_ICONS[role]}
+              alt={label}
+              width={13}
+              height={13}
+              className="w-3.5 h-3.5 object-contain"
+            />
+            {label}
+          </span>
+        ))}
       </div>
     </div>
   );
