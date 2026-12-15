@@ -200,6 +200,13 @@ export interface MatchPlayByPlayEvent {
   side: 'USER' | 'OPP';
   actorTeam: string;
   text: string;
+  highlight?: boolean;
+}
+
+export interface PlayerGameKda {
+  kills: number;
+  deaths: number;
+  assists: number;
 }
 
 export interface MatchGameSummary {
@@ -211,6 +218,7 @@ export interface MatchGameSummary {
   userLords: number;
   oppLords: number;
   mvpIgn: string;
+  playerStats: Record<Role, PlayerGameKda>;
   events: MatchPlayByPlayEvent[];
 }
 

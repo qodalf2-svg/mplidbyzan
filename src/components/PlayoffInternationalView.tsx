@@ -16,7 +16,6 @@ import {
 import { formatBudget } from '../engine/gameEngine';
 import type { DraftedSlot, OrgId, Role } from '../types';
 import { ROLES } from '../types';
-import { LiveMatchSimulator } from './LiveMatchSimulator';
 import { PlayerAvatar, TeamBadge } from './TeamBadge';
 
 interface PlayoffInternationalViewProps {
@@ -129,14 +128,12 @@ export function PlayoffInternationalView({
   const [revealed, setRevealed] = useState(1);
   const [focusedIdx, setFocusedIdx] = useState(0);
   const [tourLogoErr, setTourLogoErr] = useState(false);
-  const [liveSimOpen, setLiveSimOpen] = useState(false);
 
   useEffect(() => {
     const initial = Math.min(1, seriesList.length);
     setRevealed(initial);
     setFocusedIdx(0);
     setTourLogoErr(false);
-    setLiveSimOpen(false);
   }, [kind, playoffResult, internationalResult, seriesList.length]);
 
   const isDone = revealed >= seriesList.length;
@@ -402,23 +399,8 @@ export function PlayoffInternationalView({
         </div>
       </section>
 
-      {/* 2. LIVE 2D LAND OF DAWN SIMULATOR (WHEN OPEN) OR HEAD-TO-HEAD MATCH CENTER */}
-      {liveSimOpen && activeSeries && lineup ? (
-        <LiveMatchSimulator
-          stageTitle={`${headerTitle} / ${activeSeries.stageLabel}`}
-          teamName={teamName}
-          teamTag={teamTag}
-          userOrgId={displayUserOrgId}
-          lineup={lineup}
-          opponentName={activeSeries.opponentName}
-          opponentShort={activeSeries.opponentShort}
-          opponentLogo={activeSeries.opponentLogo}
-          opponentOrgId={activeSeries.opponentOrgId}
-          opponentRating={activeSeries.opponentRating}
-          opponentStar={activeSeries.opponentStar}
-          onClose={() => setLiveSimOpen(false)}
-        />
-      ) : activeSeries ? (
+      {/* 2. HEAD-TO-HEAD MATCH CENTER */}
+      {activeSeries && (
         <section className="bg-[#0E1523] border border-white/10 overflow-hidden">
           {/* Split Team-Color 2px Broadcast Hairline */}
           <div className="grid grid-cols-2 h-[2px]">
@@ -639,15 +621,6 @@ export function PlayoffInternationalView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {lineup && (
-                <button
-                  type="button"
-                  onClick={() => setLiveSimOpen(true)}
-                  className="px-4 py-2 bg-[#F5B731] hover:bg-[#d4a738] text-zinc-950 text-xs font-extrabold uppercase tracking-wide"
-                >
-                  Pimpin Live Match 2D (Land of Dawn)
-                </button>
-              )}
               {secondaryActionLabel && onSecondaryAction && (
                 <button
                   type="button"
@@ -669,7 +642,7 @@ export function PlayoffInternationalView({
             </div>
           </div>
         </section>
-      ) : null}
+      )}
     </div>
   );
 }

@@ -14,6 +14,7 @@ import type {
   OrgId,
   PlayerCard,
   PlayerForm,
+  PlayerGameKda,
   Role,
   SeasonSimResult,
   StandingsRow,
@@ -585,74 +586,142 @@ function buildGameSummary(params: {
     (role ? opp.roster.find((p) => p.role === role) : undefined) ??
     opp.roster[Math.floor(rng() * opp.roster.length)];
 
+  const uExp = pickUser('EXP');
   const uJgl = pickUser('JGL');
   const uMid = pickUser('MID');
   const uGold = pickUser('GOLD');
   const uRoam = pickUser('ROAM');
+  const oExp = pickOpp('EXP');
   const oJgl = pickOpp('JGL');
   const oMid = pickOpp('MID');
   const oGold = pickOpp('GOLD');
 
-  const durationMin = 12 + Math.floor(rng() * 10);
+  const durationMin = 12 + Math.floor(rng() * 9);
   const durationSec = String(Math.floor(rng() * 60)).padStart(2, '0');
   const duration = `${durationMin}:${durationSec}`;
 
-  const winKills = 12 + Math.floor(rng() * 11);
-  const loseKills = 4 + Math.floor(rng() * 9);
+  const winKills = 11 + Math.floor(rng() * 11);
+  const loseKills = 4 + Math.floor(rng() * 8);
   const userKills = won ? winKills : loseKills;
   const oppKills = won ? loseKills : winKills;
-  const userLords = won ? 1 + (durationMin >= 17 ? 1 : 0) : rng() < 0.3 ? 1 : 0;
-  const oppLords = won ? (rng() < 0.3 ? 1 : 0) : 1 + (durationMin >= 17 ? 1 : 0);
+  const userLords = won ? 1 + (durationMin >= 17 ? 1 : 0) : rng() < 0.28 ? 1 : 0;
+  const oppLords = won ? (rng() < 0.28 ? 1 : 0) : 1 + (durationMin >= 17 ? 1 : 0);
 
-  const mvpCandidates = won ? [uJgl, uMid, uGold, pickUser('EXP')] : [];
-  const mvpIgn = won
-    ? mvpCandidates[Math.floor(rng() * mvpCandidates.length)].player.ign
-    : opp.starPlayer;
+  // Distribute realistic per-role K/D/A across the 5 drafted players
+  const killWeights: Record<Role, number> = {
+    EXP: 0.16,
+    JGL: 0.30,
+    MID: 0.21,
+    GOLD: 0.28,
+    ROAM: 0.05,
+  };
+  const deathWeights: Record<Role, number> = {
+    EXP: 0.23,
+    JGL: 0.18,
+    MID: 0.18,
+    GOLD: 0.16,
+    ROAM: 0.25,
+  };
 
-  const fbUser = rng() < (won ? 0.65 : 0.38);
-  const turtleUser = rng() < (won ? 0.68 : 0.35);
-  const tfUser = rng() < (won ? 0.72 : 0.32);
+  const playerStats = {} as Record<Role, PlayerGameKda>;
+  let remK = userKills;
+  let remD = oppKills;
+  ROLES.forEach((role, idx) => {
+    const slot = pickUser(role);
+    const ovrFactor = Math.max(0.75, Math.min(1.25, slot.effectiveOvr / 88));
+    const isLast = idx === ROLES.length - 1;
+    const k = isLast
+      ? Math.max(0, remK)
+      : Math.min(remK, Math.max(0, Math.round(userKills * killWeights[role] * ovrFactor + (rng() - 0.5) * 2)));
+    remK -= k;
+    const d = isLast
+      ? Math.max(0, remD)
+      : Math.min(remD, Math.max(0, Math.round(oppKills * deathWeights[role] / ovrFactor + (rng() - 0.5) * 1.6)));
+    remD -= d;
+    const baseAssistRate = role === 'ROAM' ? 0.72 : role === 'MID' ? 0.58 : 0.42;
+    const a = Math.max(
+      0,
+      Math.min(
+        Math.max(0, userKills - k),
+        Math.round(userKills * baseAssistRate + (rng() - 0.4) * 3),
+      ),
+    );
+    playerStats[role] = { kills: k, deaths: d, assists: a };
+  });
+
+  // Pick Game MVP from highest KDA impact on winning side
+  let bestUserRole: Role = 'JGL';
+  let bestScore = -1;
+  for (const role of ROLES) {
+    const st = playerStats[role];
+    const sc = st.kills * 2 + st.assists * 0.9 - st.deaths * 1.1;
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestUserRole = role;
+    }
+  }
+  const mvpIgn = won ? pickUser(bestUserRole).player.ign : opp.starPlayer;
+
+  const fbUser = rng() < (won ? 0.64 : 0.36);
+  const t1User = rng() < (won ? 0.65 : 0.35);
+  const t2User = rng() < (won ? 0.62 : 0.38);
+  const tfUser = rng() < (won ? 0.74 : 0.28);
+
+  const fbKiller = fbUser
+    ? [uJgl, uGold, uMid][Math.floor(rng() * 3)].player.ign
+    : [oJgl, oGold, oMid][Math.floor(rng() * 3)].ign;
+  const tfCarry = tfUser
+    ? [uGold, uJgl, uMid, uExp][Math.floor(rng() * 4)].player.ign
+    : [oGold, oJgl, oMid, oExp][Math.floor(rng() * 4)].ign;
+  const isTriple = rng() < 0.55;
 
   const events: MatchPlayByPlayEvent[] = [
     {
       gameNumber,
-      minute: `02:${String(10 + Math.floor(rng() * 40)).padStart(2, '0')}`,
+      minute: `01:${String(5 + Math.floor(rng() * 45)).padStart(2, '0')}`,
       tag: 'FIRST BLOOD',
       side: fbUser ? 'USER' : 'OPP',
       actorTeam: fbUser ? userTeamName : opp.teamName,
-      text: fbUser
-        ? `${uJgl.player.ign} & ${uRoam.player.ign} rotasi cepat ke Mid, First Blood atas ${oMid.ign}!`
-        : `${oJgl.ign} gank cepat di lane, ${opp.teamName} buka First Blood.`,
+      text: `First blood oleh ${fbKiller}`,
     },
     {
       gameNumber,
-      minute: `05:${String(12 + Math.floor(rng() * 44)).padStart(2, '0')}`,
+      minute: `02:${String(20 + Math.floor(rng() * 35)).padStart(2, '0')}`,
       tag: 'TURTLE',
-      side: turtleUser ? 'USER' : 'OPP',
-      actorTeam: turtleUser ? userTeamName : opp.teamName,
-      text: turtleUser
-        ? `Retribution presisi dari ${uJgl.player.ign}! Turtle diamankan ${userTeamName}.`
-        : `${oJgl.ign} kunci Turtle pertama untuk keunggulan gold ${opp.teamName}.`,
+      side: t1User ? 'USER' : 'OPP',
+      actorTeam: t1User ? userTeamName : opp.teamName,
+      text: 'Turtle pertama diamankan',
+      highlight: true,
     },
     {
       gameNumber,
-      minute: `09:${String(15 + Math.floor(rng() * 40)).padStart(2, '0')}`,
+      minute: `05:${String(10 + Math.floor(rng() * 45)).padStart(2, '0')}`,
+      tag: 'TURTLE',
+      side: t2User ? 'USER' : 'OPP',
+      actorTeam: t2User ? userTeamName : opp.teamName,
+      text: `Turtle diamankan ${t2User ? uJgl.player.ign : oJgl.ign}`,
+    },
+    {
+      gameNumber,
+      minute: `08:${String(15 + Math.floor(rng() * 42)).padStart(2, '0')}`,
       tag: 'TEAMFIGHT',
       side: tfUser ? 'USER' : 'OPP',
       actorTeam: tfUser ? userTeamName : opp.teamName,
-      text: tfUser
-        ? `Teamfight sungai dimenangkan ${userTeamName}! ${uMid.player.ign} & ${uGold.player.ign} sapu 3 pemain lawan.`
-        : `Inisiasi rapi ${opp.teamName}, ${oGold.ign} mencetak Double Kill di turret tengah.`,
+      text: isTriple
+        ? `Triple kill dari ${tfCarry}`
+        : `Menang teamfight, ${tfCarry} paling banyak kill`,
+      highlight: isTriple,
     },
     {
       gameNumber,
-      minute: `${Math.max(11, durationMin - 2)}:${String(10 + Math.floor(rng() * 45)).padStart(2, '0')}`,
+      minute: `${Math.max(10, durationMin - 2)}:${String(10 + Math.floor(rng() * 45)).padStart(2, '0')}`,
       tag: 'LORD',
       side: won ? 'USER' : 'OPP',
       actorTeam: won ? userTeamName : opp.teamName,
       text: won
-        ? `${uJgl.player.ign} amankan Lord krusial! ${userTeamName} dorong wave ke inhibitor.`
-        : `${opp.starPlayer} kunci Lord penentu, ${opp.teamName} paksa siege ke base.`,
+        ? `Lord diamankan, ${uRoam.player.ign} buka jalan ke base`
+        : `Lord diamankan, ${opp.starPlayer} pimpin push mid`,
+      highlight: true,
     },
     {
       gameNumber,
@@ -661,8 +730,9 @@ function buildGameSummary(params: {
       side: won ? 'USER' : 'OPP',
       actorTeam: won ? userTeamName : opp.teamName,
       text: won
-        ? `Wipeout di depan base! ${userTeamName} menangkan Game ${gameNumber} (${userKills}-${oppKills}, MVP ${mvpIgn}).`
-        : `Base jebol menit ${duration}! ${opp.teamName} amankan Game ${gameNumber} (${oppKills}-${userKills}).`,
+        ? `Base dihancurkan — ${userTeamName} menang Game ${gameNumber} (${userKills}-${oppKills})`
+        : `Base dihancurkan — ${opp.teamName} menang Game ${gameNumber} (${oppKills}-${userKills})`,
+      highlight: true,
     },
   ];
 
@@ -675,6 +745,7 @@ function buildGameSummary(params: {
     userLords,
     oppLords,
     mvpIgn,
+    playerStats,
     events,
   };
 }

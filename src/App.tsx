@@ -498,7 +498,7 @@ export default function App() {
                 <strong className="text-white">Main satu musim (16 laga).</strong> 6 besar lolos ke MPL ID Playoffs (Bo5/Bo7), lalu Top 2 lolos ke 5 turnamen internasional (MPLI, ESL SPS, MSC, GoTF, M-Series).
               </li>
               <li>
-                <strong className="text-white">Live Match 2D.</strong> Kamu bisa klik "Live 2D Match" saat musim berjalan untuk memimpin rotasi 5v5 langsung di peta Land of Dawn!
+                <strong className="text-white">Simulasi Live ala EVOS 16-0.</strong> Pantau Duel 5v5, timeline play-by-play per game (First Blood, Turtle, Teamfight, Lord), statistik K/D/A timmu, Hasil Lain Week, dan Klasemen MPL ID S18 secara real-time!
               </li>
             </ol>
             <div className="px-5 py-3.5 border-t border-white/10 bg-[#080D16] text-right">
