@@ -42,7 +42,7 @@ import type {
 } from '../types';
 import { ROLES } from '../types';
 import { PlayoffInternationalView } from './PlayoffInternationalView';
-import { TacticalMinimap } from './TacticalMinimap';
+import { MinimapBoundary, TacticalMinimap } from './TacticalMinimap';
 import { BroadcastPortraitCard, PlayerAvatar, TeamBadge } from './TeamBadge';
 
 interface SeasonSimulatorProps {
@@ -1398,6 +1398,7 @@ export function SeasonSimulator({
 
               {/* EVOS-STYLE 2D SCHEMATIC VECTOR TACTICAL MINIMAP (SYNCED 1:1 WITH LIVE MATCH EVENTS!) */}
               {showMap2d && (
+                <MinimapBoundary>
                 <TacticalMinimap
                   teamName={teamName}
                   teamShort={teamTag}
@@ -1422,6 +1423,7 @@ export function SeasonSimulator({
                   paused={paused}
                   speedMode={speedMode}
                 />
+                </MinimapBoundary>
               )}
 
               {/* Crisp Active Event Highlight Banner (EVOS style, always 100% legible!) */}

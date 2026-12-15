@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Component, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import type {
   DraftedSlot,
   MatchGameSummary,
@@ -277,6 +278,10 @@ function buildSceneTarget(
     };
   }
 
+  if (event.tag !== 'VICTORY') {
+    return buildSceneTarget(null, eventIndex);
+  }
+
   // VICTORY: Final Base Siege with clean spacing
   if (userFav) {
     return {
@@ -355,14 +360,13 @@ export function TacticalMinimap({
     [activeEvent, eventIndex],
   );
 
+  const [scene, setScene] = useState<{ from: SceneTarget; to: SceneTarget }>(
+    () => ({ from: target, to: target }),
+  );
   const [animProgress, setAnimProgress] = useState(1);
-  const prevTargetRef = useRef<SceneTarget>(target);
-  const currentTargetRef = useRef<SceneTarget>(target);
-  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    prevTargetRef.current = currentTargetRef.current;
-    currentTargetRef.current = target;
+    setScene((s) => (s.to === target ? s : { from: s.to, to: target }));
 
     if (!isLive || paused || speedMode === 'highlight') {
       setAnimProgress(1);
@@ -372,25 +376,22 @@ export function TacticalMinimap({
     const durationMs =
       speedMode === '4x' ? 140 : speedMode === '2x' ? 300 : 580;
     const start = performance.now();
+    let raf = 0;
     setAnimProgress(0);
 
     const step = (now: number) => {
-      const raw = Math.min(1, (now - start) / durationMs);
+      const raw = Math.min(1, Math.max(0, (now - start) / durationMs));
       setAnimProgress(easeInOutCubic(raw));
-      if (raw < 1) {
-        rafRef.current = requestAnimationFrame(step);
-      }
+      if (raw < 1) raf = requestAnimationFrame(step);
     };
-    rafRef.current = requestAnimationFrame(step);
+    raf = requestAnimationFrame(step);
 
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
+    return () => cancelAnimationFrame(raf);
   }, [target, isLive, paused, speedMode]);
 
-  const from = prevTargetRef.current;
-  const to = currentTargetRef.current;
-  const u = animProgress;
+  const from = scene.from;
+  const to = scene.to;
+  const u = Number.isFinite(animProgress) ? animProgress : 1;
 
   // Smooth camera zoom viewBox
   const camX = lerp(from.cameraCenter[0], to.cameraCenter[0], u);
@@ -420,7 +421,9 @@ export function TacticalMinimap({
     const map = {} as Record<Role, string>;
     for (const role of ROLES) {
       map[role] =
-        opponentRoster.find((p) => p.role === role)?.ign ?? opponentShort;
+        (opponentRoster ?? []).find((p) => p?.role === role)?.ign ??
+        opponentShort ??
+        role;
     }
     return map;
   }, [opponentRoster, opponentShort]);
@@ -855,7 +858,7 @@ export function TacticalMinimap({
                       strokeLinejoin: 'round',
                     }}
                   >
-                    {lineup[role].player.ign}
+                    {lineup?.[role]?.player?.ign ?? role}
                   </text>
                 </g>
               );
@@ -897,4 +900,31 @@ export function TacticalMinimap({
       </div>
     </div>
   );
+}
+
+export class MinimapBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err: unknown) {
+    console.error('TacticalMinimap crashed', err);
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <button
+          type="button"
+          onClick={() => this.setState({ failed: false })}
+          className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-6 text-xs text-slate-300"
+        >
+          Peta 2D error. Tap untuk muat ulang.
+        </button>
+      );
+    }
+    return this.props.children;
+  }
 }
